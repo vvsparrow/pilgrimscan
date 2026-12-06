@@ -1,0 +1,54 @@
+package com.pilgrimscan.feat.media.snapshot
+
+import com.pilgrimscan.feat.discovery.model.CameraVendor
+import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SnapshotUriResolverTest {
+    private val resolver = SnapshotUriResolver()
+
+    @Test
+    fun testHikvisionCandidatesPrioritizeIsapi() {
+        val device =
+            DiscoveredDevice(
+                macAddress = "AA:BB:CC:DD:EE:FF",
+                ipAddress = "192.168.1.64",
+                httpPort = 80,
+                vendor = CameraVendor.HIKVISION,
+            )
+        val uris = resolver.resolveCandidateUris(device)
+        assertTrue(uris.isNotEmpty())
+        assertEquals("http://192.168.1.64:80/ISAPI/Streaming/channels/101/picture", uris[0])
+        assertEquals("http://192.168.1.64:80/ISAPI/Streaming/channels/1/picture", uris[1])
+    }
+
+    @Test
+    fun testDahuaCandidatesPrioritizeCgi() {
+        val device =
+            DiscoveredDevice(
+                macAddress = "11:22:33:44:55:66",
+                ipAddress = "192.168.1.108",
+                httpPort = 8080,
+                vendor = CameraVendor.DAHUA,
+            )
+        val uris = resolver.resolveCandidateUris(device)
+        assertTrue(uris.isNotEmpty())
+        assertEquals("http://192.168.1.108:8080/cgi-bin/snapshot.cgi?channel=1", uris[0])
+    }
+
+    @Test
+    fun testUniviewCandidatesPrioritizeLapi() {
+        val device =
+            DiscoveredDevice(
+                macAddress = "22:33:44:55:66:77",
+                ipAddress = "192.168.1.200",
+                httpPort = 80,
+                vendor = CameraVendor.UNIVIEW,
+            )
+        val uris = resolver.resolveCandidateUris(device)
+        assertTrue(uris.isNotEmpty())
+        assertEquals("http://192.168.1.200:80/LAPI/V1.0/Channels/1/Media/Snapshot", uris[0])
+    }
+}
