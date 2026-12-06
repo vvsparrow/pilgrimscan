@@ -3,13 +3,51 @@ package com.pilgrimscan
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Text
+import com.pilgrimscan.core.network.NetworkInterfaceResolver
+import com.pilgrimscan.core.network.WifiLockManager
+import com.pilgrimscan.feat.auth.vault.CredentialVault
+import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
+import com.pilgrimscan.feat.discovery.onvif.OnvifDiscoveryClient
+import com.pilgrimscan.feat.discovery.sadp.SadpDiscoveryClient
+import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
+import com.pilgrimscan.ui.ScannerScreen
+import com.pilgrimscan.ui.theme.PilgrimScanTheme
+import ru.pilgrimcloud.scan.discovery.dahua.DahuaDiscoverySource
+import ru.pilgrimcloud.scan.discovery.fallback.SubnetScannerSource
 
 class MainActivity : ComponentActivity() {
+    private val wifiLockManager by lazy { WifiLockManager(this) }
+    private val networkResolver by lazy { NetworkInterfaceResolver() }
+    private val credentialVault by lazy { CredentialVault() }
+
+    private val coordinator by lazy {
+        DiscoveryCoordinator(
+            onvifClient = OnvifDiscoveryClient(wifiLockManager, networkResolver),
+            sadpClient = SadpDiscoveryClient(wifiLockManager),
+            dahuaSource = DahuaDiscoverySource(wifiLockManager),
+            subnetScanner = SubnetScannerSource(),
+        )
+    }
+
+    private val viewModel by lazy {
+        ScannerViewModel(coordinator, networkResolver, credentialVault)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            Text(text = "PilgrimScan")
+            PilgrimScanTheme {
+                ScannerScreen(
+                    viewModel = viewModel,
+                    credentialVault = credentialVault,
+                )
+            }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        coordinator.stopDiscovery()
+        wifiLockManager.release()
     }
 }

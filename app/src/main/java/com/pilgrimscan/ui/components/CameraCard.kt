@@ -1,0 +1,184 @@
+package com.pilgrimscan.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.pilgrimscan.R
+import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
+import com.pilgrimscan.ui.theme.CardBorder
+import com.pilgrimscan.ui.theme.CardSurface
+import com.pilgrimscan.ui.theme.CyberCyan
+import com.pilgrimscan.ui.theme.ObsidianBackground
+import com.pilgrimscan.ui.theme.PilgrimEmerald
+import com.pilgrimscan.ui.theme.TextPrimary
+import com.pilgrimscan.ui.theme.TextSecondary
+import com.pilgrimscan.ui.theme.WarningAmber
+
+@Composable
+fun CameraCard(
+    device: DiscoveredDevice,
+    snapshotUrl: String?,
+    onAimingClick: () -> Unit,
+    onAuthClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ObsidianBackground),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!snapshotUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = snapshotUrl,
+                        contentDescription = device.model,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize()
+                    )
+                } else {
+                    Text(
+                        text = device.vendor.displayName,
+                        color = TextSecondary,
+                        fontSize = 14.sp
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                ) {
+                    val statusText = if (device.isActivated) {
+                        stringResource(R.string.device_activated)
+                    } else {
+                        stringResource(R.string.device_inactive)
+                    }
+                    val statusColor = if (device.isActivated) PilgrimEmerald else WarningAmber
+
+                    Text(
+                        text = statusText,
+                        color = statusColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(ObsidianBackground.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
+                            .border(1.dp, statusColor, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = device.model.ifBlank { device.vendor.displayName },
+                    color = TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "${device.ipAddress}:${device.httpPort}",
+                    color = CyberCyan,
+                    fontSize = 14.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = formatMacAddress(device.macAddress),
+                fontSize = 13.sp,
+                fontFamily = FontFamily.Monospace
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                OutlinedButton(
+                    onClick = onAuthClick,
+                    modifier = Modifier.height(48.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                    border = BorderStroke(1.dp, CardBorder)
+                ) {
+                    Text(text = stringResource(R.string.credentials_title), fontSize = 13.sp)
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                OutlinedButton(
+                    onClick = onAimingClick,
+                    modifier = Modifier.height(48.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberCyan),
+                    border = BorderStroke(1.dp, CyberCyan)
+                ) {
+                    Text(text = stringResource(R.string.live_aiming_title), fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+fun formatMacAddress(mac: String) = buildAnnotatedString {
+    if (mac.length >= 4) {
+        val prefix = mac.dropLast(4)
+        val suffix = mac.takeLast(4)
+        withStyle(SpanStyle(color = TextSecondary)) {
+            append(prefix)
+        }
+        withStyle(SpanStyle(color = CyberCyan, fontWeight = FontWeight.Bold)) {
+            append(suffix)
+        }
+    } else {
+        withStyle(SpanStyle(color = TextSecondary)) {
+            append(mac)
+        }
+    }
+}
