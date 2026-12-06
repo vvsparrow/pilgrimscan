@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">PilgrimScan</string>
+  <string name="scan_title">IP Camera Scanner</string>
+  <string name="scan_start">Scan Network</string>
+  <string name="scan_stop">Stop Scan</string>
+  <string name="scan_searching">Scanning local subnets…</string>
+  <string name="search_placeholder">Search by IP, MAC or model</string>
+  <string name="filter_all">All</string>
+  <string name="device_activated">Activated</string>
+  <string name="device_inactive">Inactive</string>
+  <string name="live_aiming_title">Live Optical Aiming</string>
+  <string name="close">Close</string>
+  <string name="provision_stream">Provision RTMP</string>
+  <string name="credentials_title">Camera Credentials</string>
+  <string name="username">Username</string>
+  <string name="password">Password</string>
+  <string name="save">Save</string>
+</resources>

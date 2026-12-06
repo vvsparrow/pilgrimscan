@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">PilgrimScan</string>
+  <string name="scan_title">Сканер IP-камер</string>
+  <string name="scan_start">Сканировать</string>
+  <string name="scan_stop">Остановить</string>
+  <string name="scan_searching">Поиск в локальных подсетях…</string>
+  <string name="search_placeholder">Поиск по IP, MAC или модели</string>
+  <string name="filter_all">Все</string>
+  <string name="device_activated">Активирована</string>
+  <string name="device_inactive">Не активна</string>
+  <string name="live_aiming_title">Живая юстировка объектива</string>
+  <string name="close">Закрыть</string>
+  <string name="provision_stream">Прошить RTMP</string>
+  <string name="credentials_title">Пароль камеры</string>
+  <string name="username">Логин</string>
+  <string name="password">Пароль</string>
+  <string name="save">Сохранить</string>
+</resources>
