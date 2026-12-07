@@ -16,4 +16,6 @@
   <string name="username">Логин</string>
   <string name="password">Пароль</string>
   <string name="save">Сохранить</string>
+  <string name="stream_key">Ключ потока</string>
+  <string name="custom_rtmp_url">Полный RTMP URL</string>
 </resources>

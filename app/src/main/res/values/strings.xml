@@ -16,4 +16,6 @@
   <string name="username">Username</string>
   <string name="password">Password</string>
   <string name="save">Save</string>
+  <string name="stream_key">Stream Key</string>
+  <string name="custom_rtmp_url">Full RTMP URL</string>
 </resources>

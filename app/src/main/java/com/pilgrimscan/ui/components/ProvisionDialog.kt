@@ -103,7 +103,7 @@ fun ProvisionDialog(
                     OutlinedTextField(
                         value = customUrl,
                         onValueChange = { customUrl = it },
-                        label = { Text("Full RTMP URL") },
+                        label = { Text(stringResource(R.string.custom_rtmp_url)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = textFieldColors()
@@ -112,7 +112,7 @@ fun ProvisionDialog(
                     OutlinedTextField(
                         value = streamKey,
                         onValueChange = { streamKey = it },
-                        label = { Text("Stream Key") },
+                        label = { Text(stringResource(R.string.stream_key)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = textFieldColors()
