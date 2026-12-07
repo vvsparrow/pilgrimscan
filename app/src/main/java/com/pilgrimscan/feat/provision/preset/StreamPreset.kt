@@ -8,7 +8,7 @@ enum class PresetType(
 ) {
     PILGRIM_CLOUD("Pilgrim Cloud"),
     YOUTUBE_LIVE("YouTube Live"),
-    VK_VIDEO("VK Video"),
+    TWITCH("Twitch"),
     CUSTOM("Custom RTMP"),
 }
 
@@ -28,7 +28,7 @@ data class StreamPreset(
             listOf(
                 StreamPreset(PresetType.PILGRIM_CLOUD, "rtmp://live.pilgrimcloud.ru:1935/live/{key}"),
                 StreamPreset(PresetType.YOUTUBE_LIVE, "rtmp://a.rtmp.youtube.com/live2/{key}"),
-                StreamPreset(PresetType.VK_VIDEO, "rtmp://ovsu.mycdn.me/input/{key}"),
+                StreamPreset(PresetType.TWITCH, "rtmp://live.twitch.tv/app/{key}"),
                 StreamPreset(PresetType.CUSTOM, "{key}"),
             )
     }
