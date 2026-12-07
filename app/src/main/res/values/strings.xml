@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">PilgrimScan</string>
-  <string name="scan_title">IP Camera Scanner</string>
+  <string name="app_name">Pilgrim</string>
+  <string name="scan_title">Pilgrim Scan</string>
   <string name="scan_start">Scan Network</string>
   <string name="scan_stop">Stop Scan</string>
   <string name="scan_searching">Scanning local subnets…</string>
