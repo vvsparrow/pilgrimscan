@@ -7,13 +7,13 @@ import com.pilgrimscan.core.network.NetworkInterfaceResolver
 import com.pilgrimscan.core.network.WifiLockManager
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
+import com.pilgrimscan.feat.discovery.dahua.DahuaDiscoverySource
+import com.pilgrimscan.feat.discovery.fallback.SubnetScannerSource
 import com.pilgrimscan.feat.discovery.onvif.OnvifDiscoveryClient
 import com.pilgrimscan.feat.discovery.sadp.SadpDiscoveryClient
 import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
 import com.pilgrimscan.ui.ScannerScreen
 import com.pilgrimscan.ui.theme.PilgrimScanTheme
-import ru.pilgrimcloud.scan.discovery.dahua.DahuaDiscoverySource
-import ru.pilgrimcloud.scan.discovery.fallback.SubnetScannerSource
 
 class MainActivity : ComponentActivity() {
     private val wifiLockManager by lazy { WifiLockManager(this) }

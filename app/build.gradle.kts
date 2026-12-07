@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -22,11 +24,23 @@ android {
     signingConfigs {
         create("release") {
             val keyFile = file("release.keystore")
+            val localProps =
+                Properties().apply {
+                    val f = rootProject.file("local.properties")
+                    if (f.exists()) {
+                        f.inputStream().use { load(it) }
+                    }
+                }
+            val pass =
+                System.getenv("PILGRIM_KEYSTORE_PASSWORD")
+                    ?: localProps.getProperty("release.keystore.password")
+                    ?: "pilgrim_keystore_pass"
+
             if (keyFile.exists()) {
                 storeFile = keyFile
-                storePassword = "pilgrim_keystore_pass"
-                keyAlias = "pilgrim_alias"
-                keyPassword = "pilgrim_keystore_pass"
+                storePassword = pass
+                keyAlias = localProps.getProperty("release.key.alias") ?: "pilgrim_alias"
+                keyPassword = pass
             } else {
                 initWith(getByName("debug"))
             }

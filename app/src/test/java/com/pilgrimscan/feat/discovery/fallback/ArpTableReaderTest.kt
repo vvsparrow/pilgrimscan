@@ -1,4 +1,4 @@
-package ru.pilgrimcloud.scan.discovery.fallback
+package com.pilgrimscan.feat.discovery.fallback
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -4,6 +4,8 @@ import com.pilgrimscan.core.network.NetworkInterfaceResolver
 import com.pilgrimscan.core.network.WifiLockManager
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
+import com.pilgrimscan.feat.discovery.dahua.DahuaDiscoverySource
+import com.pilgrimscan.feat.discovery.fallback.SubnetScannerSource
 import com.pilgrimscan.feat.discovery.model.CameraVendor
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.discovery.onvif.OnvifDiscoveryClient
@@ -16,13 +18,10 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import ru.pilgrimcloud.scan.discovery.dahua.DahuaDiscoverySource
-import ru.pilgrimcloud.scan.discovery.fallback.SubnetScannerSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScannerViewModelTest {

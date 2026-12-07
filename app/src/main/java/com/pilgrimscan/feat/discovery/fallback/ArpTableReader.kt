@@ -1,4 +1,4 @@
-package ru.pilgrimcloud.scan.discovery.fallback
+package com.pilgrimscan.feat.discovery.fallback
 
 import java.io.BufferedReader
 import java.io.File

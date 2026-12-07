@@ -1,4 +1,4 @@
-package ru.pilgrimcloud.scan.discovery.dahua
+package com.pilgrimscan.feat.discovery.dahua
 
 import com.pilgrimscan.core.network.WifiLockManager
 import kotlinx.coroutines.Dispatchers

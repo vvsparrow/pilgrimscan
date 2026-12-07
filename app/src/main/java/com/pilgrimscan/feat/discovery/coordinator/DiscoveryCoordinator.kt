@@ -1,5 +1,8 @@
 package com.pilgrimscan.feat.discovery.coordinator
 
+import com.pilgrimscan.feat.discovery.dahua.DahuaDiscoverySource
+import com.pilgrimscan.feat.discovery.fallback.ArpTableReader
+import com.pilgrimscan.feat.discovery.fallback.SubnetScannerSource
 import com.pilgrimscan.feat.discovery.model.CameraVendor
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.discovery.model.DiscoveryMethod
@@ -11,9 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import ru.pilgrimcloud.scan.discovery.dahua.DahuaDiscoverySource
-import ru.pilgrimcloud.scan.discovery.fallback.ArpTableReader
-import ru.pilgrimcloud.scan.discovery.fallback.SubnetScannerSource
 
 class DiscoveryCoordinator(
     private val onvifClient: OnvifDiscoveryClient,
@@ -120,7 +120,7 @@ class DiscoveryCoordinator(
                     macAddress = DiscoveredDevice.normalizeMac(mac),
                     ipAddress = fallback.ipAddress,
                     httpPort = if (fallback.openPorts.contains(80)) 80 else fallback.openPorts.firstOrNull() ?: 80,
-                    rtspPort = if (fallback.openPorts.contains(554)) 554 else 554,
+                    rtspPort = 554,
                     vendor = CameraVendor.OEM_FALLBACK,
                     model = "OEM Device",
                     openPorts = fallback.openPorts.toSet(),
