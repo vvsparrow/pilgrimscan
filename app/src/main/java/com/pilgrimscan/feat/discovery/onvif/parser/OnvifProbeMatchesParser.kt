@@ -83,6 +83,8 @@ class OnvifProbeMatchesParser {
         types: List<String>,
         scopes: List<String>,
     ): OnvifDevice? {
+        if (!isVideoTransmitter(types, scopes)) return null
+
         val uri = runCatching { URI(serviceUrl) }.getOrNull() ?: return null
         val host = uri.host ?: return null
         val port = if (uri.port != -1) uri.port else 80
@@ -100,5 +102,19 @@ class OnvifProbeMatchesParser {
             hardware = hardware,
             name = name,
         )
+    }
+
+    private fun isVideoTransmitter(
+        types: List<String>,
+        scopes: List<String>,
+    ): Boolean {
+        val hasVideoType = types.any { it.contains("NetworkVideoTransmitter", ignoreCase = true) }
+        val hasOnvifScope =
+            scopes.any {
+                it.contains("onvif://", ignoreCase = true) ||
+                    it.contains("video_encoder", ignoreCase = true) ||
+                    it.contains("/hardware/", ignoreCase = true)
+            }
+        return hasVideoType || hasOnvifScope
     }
 }
