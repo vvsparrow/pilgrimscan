@@ -4,7 +4,7 @@
   <string name="scan_title">Pilgrim Scan</string>
   <string name="scan_start">Поиск</string>
   <string name="scan_stop">Стоп</string>
-  <string name="scan_searching">Поиск камер в подсетях…</string>
+  <string name="scan_searching">Поиск камер в сети…</string>
   <string name="search_placeholder">Поиск по IP, MAC или модели</string>
   <string name="filter_all">Все производители</string>
   <string name="vendor_filter_title">Производитель</string>
@@ -19,10 +19,10 @@
   <string name="save">Сохранить</string>
   <string name="stream_key">Ключ потока</string>
   <string name="custom_rtmp_url">Полный RTMP URL</string>
-  <string name="empty_scanning_title">Сканирование подсети…</string>
-  <string name="empty_scanning_subtitle">Опрос ONVIF, SADP, DHIP в %1$s</string>
+  <string name="empty_scanning_title">Поиск камер…</string>
+  <string name="empty_scanning_subtitle">Опрос устройств в сети %1$s</string>
   <string name="empty_no_cameras_title">Камеры не найдены</string>
-  <string name="empty_no_cameras_subtitle">В подсети %1$s нет активных устройств. Проверьте питание
-    камер и подключение к Wi-Fi.</string>
+  <string name="empty_no_cameras_subtitle">В сети %1$s устройства не обнаружены. Убедитесь, что
+    камеры включены и находятся в одной сети с телефоном.</string>
   <string name="default_subnet_label">локальной сети</string>
 </resources>

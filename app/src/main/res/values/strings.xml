@@ -4,7 +4,7 @@
   <string name="scan_title">Pilgrim Scan</string>
   <string name="scan_start">Scan</string>
   <string name="scan_stop">Stop</string>
-  <string name="scan_searching">Scanning local subnets…</string>
+  <string name="scan_searching">Scanning local network…</string>
   <string name="search_placeholder">Search by IP, MAC or model</string>
   <string name="filter_all">All Vendors</string>
   <string name="vendor_filter_title">Vendor</string>
@@ -19,10 +19,10 @@
   <string name="save">Save</string>
   <string name="stream_key">Stream Key</string>
   <string name="custom_rtmp_url">Full RTMP URL</string>
-  <string name="empty_scanning_title">Scanning network…</string>
-  <string name="empty_scanning_subtitle">Probing ONVIF, SADP, DHIP in %1$s</string>
+  <string name="empty_scanning_title">Searching for cameras…</string>
+  <string name="empty_scanning_subtitle">Probing devices in %1$s</string>
   <string name="empty_no_cameras_title">No cameras found</string>
-  <string name="empty_no_cameras_subtitle">No active streams in %1$s. Check camera power and Wi-Fi
-    connection.</string>
+  <string name="empty_no_cameras_subtitle">No devices found in %1$s. Make sure cameras are powered
+    on and on the same network as your phone.</string>
   <string name="default_subnet_label">local network</string>
 </resources>
