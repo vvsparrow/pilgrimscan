@@ -2,20 +2,27 @@
 <resources>
   <string name="app_name">Pilgrim</string>
   <string name="scan_title">Pilgrim Scan</string>
-  <string name="scan_start">Scan Network</string>
-  <string name="scan_stop">Stop Scan</string>
+  <string name="scan_start">Scan</string>
+  <string name="scan_stop">Stop</string>
   <string name="scan_searching">Scanning local subnets…</string>
   <string name="search_placeholder">Search by IP, MAC or model</string>
-  <string name="filter_all">All</string>
+  <string name="filter_all">All Vendors</string>
+  <string name="vendor_filter_title">Vendor</string>
   <string name="device_activated">Activated</string>
   <string name="device_inactive">Inactive</string>
-  <string name="live_aiming_title">Live Optical Aiming</string>
+  <string name="live_aiming_title">View</string>
   <string name="close">Close</string>
   <string name="provision_stream">Provision RTMP</string>
-  <string name="credentials_title">Camera Credentials</string>
+  <string name="credentials_title">Credentials</string>
   <string name="username">Username</string>
   <string name="password">Password</string>
   <string name="save">Save</string>
   <string name="stream_key">Stream Key</string>
   <string name="custom_rtmp_url">Full RTMP URL</string>
+  <string name="empty_scanning_title">Scanning network…</string>
+  <string name="empty_scanning_subtitle">Probing ONVIF, SADP, DHIP in %1$s</string>
+  <string name="empty_no_cameras_title">No cameras found</string>
+  <string name="empty_no_cameras_subtitle">No active streams in %1$s. Check camera power and Wi-Fi
+    connection.</string>
+  <string name="default_subnet_label">local network</string>
 </resources>

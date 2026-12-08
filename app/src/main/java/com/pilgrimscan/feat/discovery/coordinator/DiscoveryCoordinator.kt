@@ -10,10 +10,12 @@ import com.pilgrimscan.feat.discovery.onvif.OnvifDiscoveryClient
 import com.pilgrimscan.feat.discovery.sadp.SadpDiscoveryClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class DiscoveryCoordinator(
     private val onvifClient: OnvifDiscoveryClient,
@@ -43,11 +45,19 @@ class DiscoveryCoordinator(
 
         discoveryJob =
             scope.launch {
-                launch { collectOnvif() }
-                launch { collectSadp() }
-                launch { collectDahua() }
-                if (targetIps.isNotEmpty()) {
-                    launch { collectFallback(targetIps) }
+                try {
+                    withTimeoutOrNull(DISCOVERY_TIMEOUT_MS) {
+                        coroutineScope {
+                            launch { collectOnvif() }
+                            launch { collectSadp() }
+                            launch { collectDahua() }
+                            if (targetIps.isNotEmpty()) {
+                                launch { collectFallback(targetIps) }
+                            }
+                        }
+                    }
+                } finally {
+                    _isScanning.value = false
                 }
             }
     }
@@ -150,5 +160,9 @@ class DiscoveryCoordinator(
             text.contains("uniview") || text.contains("univ") -> CameraVendor.UNIVIEW
             else -> CameraVendor.ONVIF_GENERIC
         }
+    }
+
+    companion object {
+        private const val DISCOVERY_TIMEOUT_MS = 6000L
     }
 }

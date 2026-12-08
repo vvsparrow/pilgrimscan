@@ -1,21 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">PilgrimScan</string>
-  <string name="scan_title">Сканер IP-камер</string>
-  <string name="scan_start">Сканировать</string>
-  <string name="scan_stop">Остановить</string>
-  <string name="scan_searching">Поиск в локальных подсетях…</string>
+  <string name="app_name">Pilgrim</string>
+  <string name="scan_title">Pilgrim Scan</string>
+  <string name="scan_start">Поиск</string>
+  <string name="scan_stop">Стоп</string>
+  <string name="scan_searching">Поиск камер в подсетях…</string>
   <string name="search_placeholder">Поиск по IP, MAC или модели</string>
-  <string name="filter_all">Все</string>
+  <string name="filter_all">Все производители</string>
+  <string name="vendor_filter_title">Производитель</string>
   <string name="device_activated">Активирована</string>
   <string name="device_inactive">Не активна</string>
-  <string name="live_aiming_title">Живая юстировка объектива</string>
+  <string name="live_aiming_title">Просмотр</string>
   <string name="close">Закрыть</string>
-  <string name="provision_stream">Прошить RTMP</string>
-  <string name="credentials_title">Пароль камеры</string>
+  <string name="provision_stream">Прошивка RTMP</string>
+  <string name="credentials_title">Логин / Пароль</string>
   <string name="username">Логин</string>
   <string name="password">Пароль</string>
   <string name="save">Сохранить</string>
   <string name="stream_key">Ключ потока</string>
   <string name="custom_rtmp_url">Полный RTMP URL</string>
+  <string name="empty_scanning_title">Сканирование подсети…</string>
+  <string name="empty_scanning_subtitle">Опрос ONVIF, SADP, DHIP в %1$s</string>
+  <string name="empty_no_cameras_title">Камеры не найдены</string>
+  <string name="empty_no_cameras_subtitle">В подсети %1$s нет активных устройств. Проверьте питание
+    камер и подключение к Wi-Fi.</string>
+  <string name="default_subnet_label">локальной сети</string>
 </resources>

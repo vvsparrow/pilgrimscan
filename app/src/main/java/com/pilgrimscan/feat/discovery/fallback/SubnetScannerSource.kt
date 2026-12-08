@@ -61,6 +61,9 @@ class SubnetScannerSource(
         }
         if (openPorts.isEmpty()) return null
 
+        val hasVideoOrCameraService = openPorts.any { it == 554 || it == 8899 || it == 34567 }
+        if (!hasVideoOrCameraService) return null
+
         val mac = arpReader.findMacForIp(ip)
         return FallbackDevice(
             ipAddress = ip,
