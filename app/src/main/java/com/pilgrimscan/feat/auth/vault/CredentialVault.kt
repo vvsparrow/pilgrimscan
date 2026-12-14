@@ -2,6 +2,8 @@ package com.pilgrimscan.feat.auth.vault
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import com.pilgrimscan.feat.auth.model.CameraCredentials
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import java.io.File
@@ -33,45 +35,24 @@ class CredentialVault(
                 }
                 createEncryptedPrefs(ctx)
             } catch (_: Exception) {
-                // Unrecoverable Keystore error. Gracefully fall back to in-memory mode.
+                // Hardware Keystore unrecoverable: safely operate in memory
                 null
             }
         }
     }
 
     private fun createEncryptedPrefs(ctx: Context): SharedPreferences {
-        val masterKeyClass = Class.forName("androidx.security.crypto.MasterKey\$Builder")
-        val masterKeyConstructor = masterKeyClass.getConstructor(Context::class.java)
-        val masterKeyBuilder = masterKeyConstructor.newInstance(ctx)
-        val schemeMethod = masterKeyClass.getMethod("setKeyScheme", Class.forName("androidx.security.crypto.MasterKey\$KeyScheme"))
-        val keySchemeEnum = Class.forName("androidx.security.crypto.MasterKey\$KeyScheme").getField("AES256_GCM").get(null)
-        schemeMethod.invoke(masterKeyBuilder, keySchemeEnum)
-        val buildMethod = masterKeyClass.getMethod("build")
-        val masterKey = buildMethod.invoke(masterKeyBuilder)
+        val masterKey = MasterKey.Builder(ctx)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
 
-        val espClass = Class.forName("androidx.security.crypto.EncryptedSharedPreferences")
-        val prefKeySchemeEnum = Class.forName("androidx.security.crypto.EncryptedSharedPreferences\$PrefKeyEncryptionScheme")
-            .getField("AES256_SIV").get(null)
-        val prefValueSchemeEnum = Class.forName("androidx.security.crypto.EncryptedSharedPreferences\$PrefValueEncryptionScheme")
-            .getField("AES256_GCM").get(null)
-
-        val createMethod = espClass.getMethod(
-            "create",
-            Context::class.java,
-            String::class.java,
-            Class.forName("androidx.security.crypto.MasterKey"),
-            Class.forName("androidx.security.crypto.EncryptedSharedPreferences\$PrefKeyEncryptionScheme"),
-            Class.forName("androidx.security.crypto.EncryptedSharedPreferences\$PrefValueEncryptionScheme")
-        )
-
-        return createMethod.invoke(
-            null,
+        return EncryptedSharedPreferences.create(
             ctx,
             PREFS_FILE_NAME,
             masterKey,
-            prefKeySchemeEnum,
-            prefValueSchemeEnum
-        ) as SharedPreferences
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
     }
 
     private fun loadPersistedCredentials() {
