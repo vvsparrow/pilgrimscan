@@ -1,52 +1,22 @@
 package com.pilgrimscan.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
 import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
-import com.pilgrimscan.ui.components.AuthDialog
-import com.pilgrimscan.ui.components.CameraCard
-import com.pilgrimscan.ui.components.HeaderBar
-import com.pilgrimscan.ui.components.LivePlayerModal
-import com.pilgrimscan.ui.components.ScannerEmptyState
-import com.pilgrimscan.ui.components.VendorFilterModal
-import com.pilgrimscan.ui.theme.CardBorder
-import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.InputBackground
-import com.pilgrimscan.ui.theme.ObsidianBackground
-import com.pilgrimscan.ui.theme.TextPrimary
-import com.pilgrimscan.ui.theme.TextSecondary
+import com.pilgrimscan.ui.components.*
+import com.pilgrimscan.ui.theme.*
 
 @Composable
 fun ScannerScreen(
@@ -59,14 +29,10 @@ fun ScannerScreen(
     var hasScanned by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isScanning) {
-        if (state.isScanning) {
-            hasScanned = true
-        }
+        if (state.isScanning) hasScanned = true
     }
 
-    Scaffold(
-        containerColor = ObsidianBackground
-    ) { padding ->
+    Scaffold(containerColor = ObsidianBackground) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -76,6 +42,8 @@ fun ScannerScreen(
             HeaderBar(
                 isScanning = state.isScanning,
                 cidr = state.localSubnetCidr,
+                isSiteMasterActive = state.siteMasterProfile.isEnabled && state.siteMasterProfile.password.isNotEmpty(),
+                onSiteMasterClick = { viewModel.handleIntent(ScannerUiIntent.OpenSiteMasterDialog) },
                 onStartScan = { viewModel.handleIntent(ScannerUiIntent.StartScan) },
                 onStopScan = { viewModel.handleIntent(ScannerUiIntent.StopScan) }
             )
@@ -85,7 +53,7 @@ fun ScannerScreen(
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = { viewModel.handleIntent(ScannerUiIntent.UpdateSearchQuery(it)) },
-                placeholder = { Text(stringResource(R.string.search_placeholder), color = TextSecondary, fontSize = 14.sp) },
+                placeholder = { Text(stringResource(R.string.search_placeholder), color = TextSecondary) },
                 singleLine = true,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -140,31 +108,12 @@ fun ScannerScreen(
         }
     }
 
-    if (showFilterModal) {
-        VendorFilterModal(
-            selectedVendor = state.selectedVendorFilter,
-            onSelectVendor = { viewModel.handleIntent(ScannerUiIntent.FilterByVendor(it)) },
-            onDismiss = { showFilterModal = false }
-        )
-    }
-
-    state.selectedDeviceForAiming?.let { device ->
-        val creds = credentialVault.getCredentials(device.macAddress, device.ipAddress)
-        val rtspUri = rtspUriResolver.resolveSubStreamUri(device, creds)
-        LivePlayerModal(
-            rtspUri = rtspUri,
-            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissAiming) }
-        )
-    }
-
-    state.selectedDeviceForAuth?.let { device ->
-        val creds = credentialVault.getCredentials(device.macAddress, device.ipAddress)
-        AuthDialog(
-            host = device.ipAddress,
-            initialUser = creds.username,
-            initialPass = creds.password,
-            onSave = { u, p -> viewModel.handleIntent(ScannerUiIntent.SaveCredentials(device.macAddress, device.ipAddress, u, p)) },
-            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissAuth) }
-        )
-    }
+    ScannerModals(
+        state = state,
+        viewModel = viewModel,
+        credentialVault = credentialVault,
+        rtspUriResolver = rtspUriResolver,
+        showFilterModal = showFilterModal,
+        onDismissFilterModal = { showFilterModal = false }
+    )
 }

@@ -12,6 +12,7 @@
   <string name="device_inactive">Не активна</string>
   <string name="live_aiming_title">Просмотр</string>
   <string name="close">Закрыть</string>
+  <string name="cancel">Отмена</string>
   <string name="provision_stream">Прошивка RTMP</string>
   <string name="credentials_title">Логин / Пароль</string>
   <string name="username">Логин</string>
@@ -26,4 +27,8 @@
   <string name="empty_no_cameras_title">Камеры не найдены</string>
   <string name="empty_no_cameras_subtitle">В сети %1$s устройства не обнаружены. Убедитесь, что камеры включены и находятся в одной сети с телефоном.</string>
   <string name="default_subnet_label">локальной сети</string>
+  <string name="site_master_title">Мастер-пароль объекта</string>
+  <string name="site_master_description">Автоматически применяется для всех камер в этой сети, если не задан индивидуальный пароль.</string>
+  <string name="site_master_enable">Использовать для этой сети</string>
+  <string name="apply_to_all_cameras">Применить ко всем камерам в этой сети</string>
 </resources>

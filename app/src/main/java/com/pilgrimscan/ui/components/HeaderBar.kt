@@ -1,42 +1,34 @@
 package com.pilgrimscan.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pilgrimscan.R
-import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.ErrorCrimson
-import com.pilgrimscan.ui.theme.PilgrimEmerald
-import com.pilgrimscan.ui.theme.TextPrimary
+import com.pilgrimscan.ui.theme.*
 
 @Composable
 fun HeaderBar(
     isScanning: Boolean,
     cidr: String?,
+    isSiteMasterActive: Boolean,
+    onSiteMasterClick: () -> Unit,
     onStartScan: () -> Unit,
     onStopScan: () -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -62,18 +54,40 @@ fun HeaderBar(
             }
         }
 
-        Button(
-            onClick = if (isScanning) onStopScan else onStartScan,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isScanning) ErrorCrimson else PilgrimEmerald
-            ),
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.height(48.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = if (isScanning) stringResource(R.string.scan_stop) else stringResource(R.string.scan_start),
-                fontWeight = FontWeight.Bold
-            )
+            IconButton(
+                onClick = onSiteMasterClick,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isSiteMasterActive) PilgrimEmerald.copy(alpha = 0.15f) else InputBackground)
+                    .border(1.dp, if (isSiteMasterActive) PilgrimEmerald else CardBorder, RoundedCornerShape(8.dp))
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_key),
+                    contentDescription = stringResource(R.string.site_master_title),
+                    tint = if (isSiteMasterActive) PilgrimEmerald else TextSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Button(
+                onClick = if (isScanning) onStopScan else onStartScan,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isScanning) ErrorCrimson else PilgrimEmerald
+                ),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.height(44.dp)
+            ) {
+                Text(
+                    text = if (isScanning) stringResource(R.string.scan_stop) else stringResource(R.string.scan_start),
+                    fontWeight = FontWeight.Bold,
+                    color = ObsidianBackground
+                )
+            }
         }
     }
 }

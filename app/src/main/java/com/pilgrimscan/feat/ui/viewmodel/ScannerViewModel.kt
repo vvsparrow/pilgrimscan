@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pilgrimscan.core.network.NetworkInterfaceResolver
 import com.pilgrimscan.feat.auth.model.CameraCredentials
+import com.pilgrimscan.feat.auth.model.SiteMasterProfile
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
 import com.pilgrimscan.feat.ui.model.ScannerUiEffect
@@ -22,7 +23,9 @@ class ScannerViewModel(
     private val networkResolver: NetworkInterfaceResolver,
     private val credentialVault: CredentialVault,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(ScannerUiState())
+    private val _uiState = MutableStateFlow(
+        ScannerUiState(siteMasterProfile = credentialVault.getSiteMasterProfile())
+    )
     val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
 
     private val _uiEffect = Channel<ScannerUiEffect>(Channel.BUFFERED)
@@ -43,30 +46,37 @@ class ScannerViewModel(
             is ScannerUiIntent.DismissAiming -> _uiState.update { it.copy(selectedDeviceForAiming = null) }
             is ScannerUiIntent.SelectDeviceForAuth -> _uiState.update { it.copy(selectedDeviceForAuth = intent.device) }
             is ScannerUiIntent.DismissAuth -> _uiState.update { it.copy(selectedDeviceForAuth = null) }
-            is ScannerUiIntent.SaveCredentials -> saveCredentials(intent.mac, intent.host, intent.username, intent.pass)
+            is ScannerUiIntent.OpenSiteMasterDialog -> _uiState.update { it.copy(isSiteMasterDialogVisible = true) }
+            is ScannerUiIntent.DismissSiteMasterDialog -> _uiState.update { it.copy(isSiteMasterDialogVisible = false) }
+            is ScannerUiIntent.SaveSiteMasterProfile -> saveSiteMasterProfile(intent.username, intent.pass, intent.isEnabled)
+            is ScannerUiIntent.SaveCredentials -> saveCredentials(intent.mac, intent.host, intent.username, intent.pass, intent.applyToSiteMaster)
         }
     }
 
     private fun startScan() {
         val subnet = networkResolver.resolveActiveSubnet()
-        val targetIps =
-            subnet?.networkAddress?.hostAddress?.let { ip ->
-                generateSubnetIps(ip, subnet.prefixLength)
-            } ?: emptyList()
+        val targetIps = subnet?.networkAddress?.hostAddress?.let { ip ->
+            generateSubnetIps(ip, subnet.prefixLength)
+        } ?: emptyList()
         coordinator.startDiscovery(viewModelScope, targetIps)
     }
 
-    private fun saveCredentials(
-        mac: String?,
-        host: String,
-        user: String,
-        pass: String,
-    ) {
+    private fun saveCredentials(mac: String?, host: String, user: String, pass: String, applyToSiteMaster: Boolean) {
         credentialVault.setCredentials(mac, host, CameraCredentials(user, pass))
-        _uiState.update { it.copy(selectedDeviceForAuth = null) }
-        viewModelScope.launch {
-            _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true))
+        if (applyToSiteMaster && pass.isNotBlank()) {
+            val siteProfile = SiteMasterProfile(user, pass, isEnabled = true)
+            credentialVault.setSiteMasterProfile(siteProfile)
+            _uiState.update { it.copy(siteMasterProfile = siteProfile) }
         }
+        _uiState.update { it.copy(selectedDeviceForAuth = null) }
+        viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
+    }
+
+    private fun saveSiteMasterProfile(user: String, pass: String, isEnabled: Boolean) {
+        val profile = SiteMasterProfile(user, pass, isEnabled)
+        credentialVault.setSiteMasterProfile(profile)
+        _uiState.update { it.copy(siteMasterProfile = profile, isSiteMasterDialogVisible = false) }
+        viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 
     private fun refreshNetworkInfo() {
@@ -77,6 +87,7 @@ class ScannerViewModel(
             it.copy(
                 interfaceName = subnet?.interfaceName,
                 localSubnetCidr = cidr,
+                siteMasterProfile = credentialVault.getSiteMasterProfile()
             )
         }
     }
@@ -94,10 +105,7 @@ class ScannerViewModel(
         }
     }
 
-    private fun generateSubnetIps(
-        networkIp: String,
-        prefix: Short,
-    ): List<String> {
+    private fun generateSubnetIps(networkIp: String, prefix: Short): List<String> {
         if (prefix != 24.toShort()) return emptyList()
         val prefixPart = networkIp.substringBeforeLast(".")
         return (1..254).map { "$prefixPart.$it" }

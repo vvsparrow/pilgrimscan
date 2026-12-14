@@ -12,6 +12,7 @@
   <string name="device_inactive">Inactive</string>
   <string name="live_aiming_title">View</string>
   <string name="close">Close</string>
+  <string name="cancel">Cancel</string>
   <string name="provision_stream">Provision RTMP</string>
   <string name="credentials_title">Credentials</string>
   <string name="username">Username</string>
@@ -26,4 +27,8 @@
   <string name="empty_no_cameras_title">No cameras found</string>
   <string name="empty_no_cameras_subtitle">No devices found in %1$s. Make sure cameras are powered on and on the same network as your phone.</string>
   <string name="default_subnet_label">local network</string>
+  <string name="site_master_title">Site Master Password</string>
+  <string name="site_master_description">Automatically used for all cameras on this network unless individually overridden.</string>
+  <string name="site_master_enable">Enable for this network</string>
+  <string name="apply_to_all_cameras">Apply to all cameras on this network</string>
 </resources>

@@ -5,21 +5,20 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.pilgrimscan.feat.auth.model.CameraCredentials
+import com.pilgrimscan.feat.auth.model.SiteMasterProfile
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import java.io.File
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 
 class CredentialVault(
     private val context: Context? = null
 ) {
     private val memoryCache = ConcurrentHashMap<String, CameraCredentials>()
+    private var siteMasterCache: SiteMasterProfile = SiteMasterProfile()
     private val persistentPrefs: SharedPreferences? by lazy { initEncryptedPreferences() }
 
     init {
-        loadPersistedCredentials()
+        loadPersistedData()
     }
 
     private fun initEncryptedPreferences(): SharedPreferences? {
@@ -28,14 +27,10 @@ class CredentialVault(
             createEncryptedPrefs(ctx)
         } catch (_: Exception) {
             try {
-                // Defensive recovery for corrupted Keystore / OEM anomalies
                 val prefsFile = File(ctx.filesDir.parent, "shared_prefs/$PREFS_FILE_NAME.xml")
-                if (prefsFile.exists()) {
-                    prefsFile.delete()
-                }
+                if (prefsFile.exists()) prefsFile.delete()
                 createEncryptedPrefs(ctx)
             } catch (_: Exception) {
-                // Hardware Keystore unrecoverable: safely operate in memory
                 null
             }
         }
@@ -55,129 +50,102 @@ class CredentialVault(
         )
     }
 
-    private fun loadPersistedCredentials() {
+    private fun loadPersistedData() {
         val prefs = persistentPrefs ?: return
         try {
-            val allEntries = prefs.all
-            for ((key, value) in allEntries) {
-                if (value is String) {
-                    deserializeCredentials(value)?.let { creds ->
+            prefs.getString(KEY_SITE_MASTER_PROFILE, null)?.let {
+                CredentialSerializer.deserializeProfile(it)?.let { profile -> siteMasterCache = profile }
+            }
+            for ((key, value) in prefs.all) {
+                if (key != KEY_SITE_MASTER_PROFILE && value is String) {
+                    CredentialSerializer.deserializeCredentials(value)?.let { creds ->
                         memoryCache[key] = creds
                     }
                 }
             }
-        } catch (_: Exception) {
-            // Memory cache remains functional
-        }
+        } catch (_: Exception) {}
+    }
+
+    fun getSiteMasterProfile(): SiteMasterProfile = siteMasterCache
+
+    fun setSiteMasterProfile(profile: SiteMasterProfile) {
+        siteMasterCache = profile
+        persistentPrefs?.edit()?.putString(KEY_SITE_MASTER_PROFILE, CredentialSerializer.serializeProfile(profile))?.apply()
     }
 
     fun getCredentials(mac: String?, host: String): CameraCredentials {
         val normalizedMac = mac?.takeIf { it.isNotBlank() }?.let { DiscoveredDevice.normalizeMac(it) }
-        if (normalizedMac != null && memoryCache.containsKey(normalizedMac)) {
-            return memoryCache[normalizedMac] ?: CameraCredentials()
+        val macCreds = normalizedMac?.let { memoryCache[it] }
+        if (macCreds != null && macCreds.password.isNotEmpty()) {
+            return macCreds
         }
-        if (host.isNotBlank() && memoryCache.containsKey(host)) {
-            return memoryCache[host] ?: CameraCredentials()
+
+        val hostCreds = if (host.isNotBlank()) memoryCache[host] else null
+        if (hostCreds != null && hostCreds.password.isNotEmpty()) {
+            return hostCreds
         }
-        return CameraCredentials(CameraCredentials.DEFAULT_USERNAME, "")
+
+        if (siteMasterCache.isEnabled && siteMasterCache.password.isNotEmpty()) {
+            return CameraCredentials(siteMasterCache.username, siteMasterCache.password)
+        }
+
+        return macCreds ?: hostCreds ?: CameraCredentials(CameraCredentials.DEFAULT_USERNAME, "")
     }
 
     fun getCredentials(host: String): CameraCredentials = getCredentials(mac = null, host = host)
 
-    fun setCredentials(
-        mac: String?,
-        host: String,
-        credentials: CameraCredentials,
-    ) {
+    fun setCredentials(mac: String?, host: String, credentials: CameraCredentials) {
         val normalizedMac = mac?.takeIf { it.isNotBlank() }?.let { DiscoveredDevice.normalizeMac(it) }
-        val serialized = serializeCredentials(credentials)
+        val serialized = CredentialSerializer.serializeCredentials(credentials)
 
         normalizedMac?.let { memoryCache[it] = credentials }
-        if (host.isNotBlank()) {
-            memoryCache[host] = credentials
-        }
+        if (host.isNotBlank()) memoryCache[host] = credentials
 
-        persistentPrefs?.let { prefs ->
-            prefs.edit().apply {
-                normalizedMac?.let { putString(it, serialized) }
-                if (host.isNotBlank()) {
-                    putString(host, serialized)
-                }
-                apply()
-            }
+        persistentPrefs?.edit()?.apply {
+            normalizedMac?.let { putString(it, serialized) }
+            if (host.isNotBlank()) putString(host, serialized)
+            apply()
         }
     }
 
-    fun setCredentials(
-        host: String,
-        credentials: CameraCredentials,
-    ) {
+    fun setCredentials(host: String, credentials: CameraCredentials) =
         setCredentials(mac = null, host = host, credentials = credentials)
-    }
 
     fun removeCredentials(mac: String?, host: String) {
         val normalizedMac = mac?.takeIf { it.isNotBlank() }?.let { DiscoveredDevice.normalizeMac(it) }
-
         normalizedMac?.let { memoryCache.remove(it) }
-        if (host.isNotBlank()) {
-            memoryCache.remove(host)
-        }
+        if (host.isNotBlank()) memoryCache.remove(host)
 
-        persistentPrefs?.let { prefs ->
-            prefs.edit().apply {
-                normalizedMac?.let { remove(it) }
-                if (host.isNotBlank()) {
-                    remove(host)
-                }
-                apply()
-            }
+        persistentPrefs?.edit()?.apply {
+            normalizedMac?.let { remove(it) }
+            if (host.isNotBlank()) remove(host)
+            apply()
         }
-    }
-
-    fun removeCredentials(host: String) {
-        removeCredentials(mac = null, host = host)
     }
 
     fun clear() {
         memoryCache.clear()
+        siteMasterCache = SiteMasterProfile()
         persistentPrefs?.edit()?.clear()?.apply()
     }
 
     fun getPresets(): List<CameraCredentials> = PRESET_LIST
 
-    private fun serializeCredentials(credentials: CameraCredentials): String {
-        val u = URLEncoder.encode(credentials.username, StandardCharsets.UTF_8.name())
-        val p = URLEncoder.encode(credentials.password, StandardCharsets.UTF_8.name())
-        return "$u:$p"
-    }
-
-    private fun deserializeCredentials(serialized: String): CameraCredentials? {
-        val parts = serialized.split(":", limit = 2)
-        if (parts.size != 2) return null
-        return try {
-            val u = URLDecoder.decode(parts[0], StandardCharsets.UTF_8.name())
-            val p = URLDecoder.decode(parts[1], StandardCharsets.UTF_8.name())
-            CameraCredentials(username = u, password = p)
-        } catch (_: Exception) {
-            null
-        }
-    }
-
     companion object {
         private const val PREFS_FILE_NAME = "pilgrim_vault_secure_store"
+        private const val KEY_SITE_MASTER_PROFILE = "__site_master_profile__"
 
-        private val PRESET_LIST =
-            listOf(
-                CameraCredentials("admin", "admin"),
-                CameraCredentials("admin", "12345"),
-                CameraCredentials("admin", "123456"),
-                CameraCredentials("admin", "admin123"),
-                CameraCredentials("admin", "admin12345"),
-                CameraCredentials("admin", "fliradmin"),
-                CameraCredentials("admin", "pass"),
-                CameraCredentials("root", "root"),
-                CameraCredentials("root", "pass"),
-                CameraCredentials("admin", ""),
-            )
+        private val PRESET_LIST = listOf(
+            CameraCredentials("admin", "admin"),
+            CameraCredentials("admin", "12345"),
+            CameraCredentials("admin", "123456"),
+            CameraCredentials("admin", "admin123"),
+            CameraCredentials("admin", "admin12345"),
+            CameraCredentials("admin", "fliradmin"),
+            CameraCredentials("admin", "pass"),
+            CameraCredentials("root", "root"),
+            CameraCredentials("root", "pass"),
+            CameraCredentials("admin", "")
+        )
     }
 }
