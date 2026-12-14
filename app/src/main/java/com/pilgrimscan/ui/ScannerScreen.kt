@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
+import com.pilgrimscan.feat.media.snapshot.SnapshotUriResolver
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
 import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
 import com.pilgrimscan.ui.components.*
@@ -22,7 +23,8 @@ import com.pilgrimscan.ui.theme.*
 fun ScannerScreen(
     viewModel: ScannerViewModel,
     credentialVault: CredentialVault,
-    rtspUriResolver: RtspUriResolver = RtspUriResolver()
+    rtspUriResolver: RtspUriResolver = RtspUriResolver(),
+    snapshotUriResolver: SnapshotUriResolver = remember { SnapshotUriResolver() }
 ) {
     val state by viewModel.uiState.collectAsState()
     var showFilterModal by remember { mutableStateOf(false) }
@@ -98,7 +100,7 @@ fun ScannerScreen(
                     items(state.filteredDevices, key = { it.macAddress }) { device ->
                         CameraCard(
                             device = device,
-                            snapshotUrl = "http://${device.ipAddress}:${device.httpPort}/ISAPI/Streaming/channels/101/picture",
+                            snapshotUrl = snapshotUriResolver.resolvePrimarySnapshotUrl(device),
                             onAimingClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(device)) },
                             onAuthClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(device)) }
                         )

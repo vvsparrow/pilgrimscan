@@ -4,6 +4,13 @@ import com.pilgrimscan.feat.discovery.model.CameraVendor
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 
 class SnapshotUriResolver {
+    fun resolvePrimarySnapshotUrl(device: DiscoveredDevice): String? {
+        if (device.vendor == CameraVendor.TP_LINK) {
+            return null
+        }
+        return resolveCandidateUris(device).firstOrNull()
+    }
+
     fun resolveCandidateUris(device: DiscoveredDevice): List<String> {
         val base = "http://${device.ipAddress}:${device.httpPort}"
         val candidates = mutableListOf<String>()

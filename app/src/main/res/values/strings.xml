@@ -25,10 +25,14 @@
   <string name="empty_scanning_title">Searching for cameras…</string>
   <string name="empty_scanning_subtitle">Probing devices in %1$s</string>
   <string name="empty_no_cameras_title">No cameras found</string>
-  <string name="empty_no_cameras_subtitle">No devices found in %1$s. Make sure cameras are powered on and on the same network as your phone.</string>
+  <string name="empty_no_cameras_subtitle">No devices found in %1$s. Make sure cameras are powered on and on the same Wi-Fi network.</string>
   <string name="default_subnet_label">local network</string>
   <string name="site_master_title">Site Master Password</string>
-  <string name="site_master_description">Automatically used for all cameras on this network unless individually overridden.</string>
+  <string name="site_master_description">Automatically used for all cameras on this network unless individual credentials are set.</string>
   <string name="site_master_enable">Enable for this network</string>
   <string name="apply_to_all_cameras">Apply to all cameras on this network</string>
+  <string name="player_mode_fit">16:9 Fit</string>
+  <string name="player_mode_fill">Fill Screen</string>
+  <string name="rtsp_live_stream">RTSP Live Stream</string>
+  <string name="tap_to_view_stream">Tap \"View\" to aim camera</string>
 </resources>

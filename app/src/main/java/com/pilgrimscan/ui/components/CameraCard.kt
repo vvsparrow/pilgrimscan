@@ -25,11 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -75,10 +72,9 @@ fun CameraCard(
                         modifier = Modifier.matchParentSize()
                     )
                 } else {
-                    Text(
-                        text = device.vendor.displayName,
-                        color = TextSecondary,
-                        fontSize = 14.sp
+                    CameraSnapshotPlaceholder(
+                        device = device,
+                        modifier = Modifier.matchParentSize()
                     )
                 }
 
@@ -162,22 +158,6 @@ fun CameraCard(
                     Text(text = stringResource(R.string.live_aiming_title), fontSize = 13.sp)
                 }
             }
-        }
-    }
-}
-
-fun formatMacAddress(mac: String) = buildAnnotatedString {
-    val highlightLength = if (mac.contains(":") && mac.length >= 5) 5 else 4
-    if (mac.length >= highlightLength) {
-        withStyle(SpanStyle(color = TextSecondary)) {
-            append(mac.dropLast(highlightLength))
-        }
-        withStyle(SpanStyle(color = CyberCyan, fontWeight = FontWeight.Bold)) {
-            append(mac.takeLast(highlightLength))
-        }
-    } else {
-        withStyle(SpanStyle(color = TextSecondary)) {
-            append(mac)
         }
     }
 }

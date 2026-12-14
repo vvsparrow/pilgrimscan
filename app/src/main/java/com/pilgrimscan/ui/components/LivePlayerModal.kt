@@ -5,7 +5,10 @@ import android.widget.FrameLayout
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
@@ -14,11 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,6 +34,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.media.rtsp.LiveRtspPlayerManager
@@ -42,6 +50,7 @@ fun LivePlayerModal(
 ) {
     val context = LocalContext.current
     val playerManager = remember { LiveRtspPlayerManager(context) }
+    var isFillMode by remember { mutableStateOf(false) }
 
     LaunchedEffect(rtspUri) {
         playerManager.play(rtspUri)
@@ -55,22 +64,42 @@ fun LivePlayerModal(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(ObsidianBackground)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = { isFillMode = !isFillMode }
+                    )
+                }
         ) {
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         useController = false
                         player = playerManager.getPlayer()
+                        resizeMode = if (isFillMode) {
+                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        } else {
+                            AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        }
                         layoutParams = FrameLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
                         )
+                    }
+                },
+                update = { playerView ->
+                    playerView.resizeMode = if (isFillMode) {
+                        AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    } else {
+                        AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                 },
                 modifier = Modifier.fillMaxSize()
@@ -81,17 +110,37 @@ fun LivePlayerModal(
                 gridColor = CyberCyan.copy(alpha = 0.45f)
             )
 
-            OutlinedButton(
-                onClick = onDismiss,
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(24.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = ObsidianBackground.copy(alpha = 0.75f),
-                    contentColor = TextPrimary
-                )
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = stringResource(R.string.close), fontSize = 14.sp)
+                OutlinedButton(
+                    onClick = { isFillMode = !isFillMode },
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = ObsidianBackground.copy(alpha = 0.75f),
+                        contentColor = CyberCyan
+                    )
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isFillMode) R.string.player_mode_fit else R.string.player_mode_fill
+                        ),
+                        fontSize = 13.sp
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = ObsidianBackground.copy(alpha = 0.75f),
+                        contentColor = TextPrimary
+                    )
+                ) {
+                    Text(text = stringResource(R.string.close), fontSize = 13.sp)
+                }
             }
         }
     }
@@ -120,7 +169,7 @@ fun OpticalGridOverlay(
         val centerY = height / 2f
         val crosshairSize = 30f
 
-        drawLine(gridColor, Offset(centerX - crosshairSize, centerY), Offset(centerX + crosshairSize, centerY), strokeWidth = 2f)
-        drawLine(gridColor, Offset(centerX, centerY - crosshairSize), Offset(centerX, centerY + crosshairSize), strokeWidth = 2f)
+        drawLine(gridColor, Offset(centerX - crosshairSize, centerY), Offset(centerX + crosshairSize, centerY), strokeWidth = 1.5f)
+        drawLine(gridColor, Offset(centerX, centerY - crosshairSize), Offset(centerX, centerY + crosshairSize), strokeWidth = 1.5f)
     }
 }

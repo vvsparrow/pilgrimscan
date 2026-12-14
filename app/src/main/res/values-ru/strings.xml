@@ -31,4 +31,8 @@
   <string name="site_master_description">Автоматически применяется для всех камер в этой сети, если не задан индивидуальный пароль.</string>
   <string name="site_master_enable">Использовать для этой сети</string>
   <string name="apply_to_all_cameras">Применить ко всем камерам в этой сети</string>
+  <string name="player_mode_fit">Кадр 16:9</string>
+  <string name="player_mode_fill">Во весь экран</string>
+  <string name="rtsp_live_stream">Прямой RTSP-эфир</string>
+  <string name="tap_to_view_stream">Нажмите «Просмотр» для юстировки</string>
 </resources>
