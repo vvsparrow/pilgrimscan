@@ -9,4 +9,5 @@ data class OnvifDevice(
     val scopes: List<String>,
     val hardware: String? = null,
     val name: String? = null,
+    val macAddress: String? = null,
 )

@@ -6,6 +6,7 @@ import com.pilgrimscan.feat.discovery.onvif.model.OnvifDevice
 import com.pilgrimscan.feat.discovery.onvif.parser.OnvifProbeMatchesParser
 import com.pilgrimscan.feat.discovery.onvif.probe.OnvifProbeMessage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -29,6 +30,7 @@ class OnvifDiscoveryClient(
             val socket =
                 MulticastSocket(null).apply {
                     reuseAddress = true
+                    broadcast = true
                     soTimeout = 1000
                 }
 
@@ -37,15 +39,28 @@ class OnvifDiscoveryClient(
                 val netIf = subnet?.let { NetworkInterface.getByName(it.interfaceName) }
 
                 socket.bind(InetSocketAddress(0))
-                val group = InetAddress.getByName(MULTICAST_ADDRESS)
+                val multicastGroup = InetAddress.getByName(MULTICAST_ADDRESS)
                 if (netIf != null) {
-                    socket.joinGroup(InetSocketAddress(group, MULTICAST_PORT), netIf)
+                    socket.joinGroup(InetSocketAddress(multicastGroup, MULTICAST_PORT), netIf)
                 }
+
+                val targets = mutableListOf<InetAddress>()
+                targets.add(multicastGroup)
+                runCatching { InetAddress.getByName(GLOBAL_BROADCAST_ADDRESS) }.getOrNull()?.let {
+                    targets.add(it)
+                }
+                subnet?.broadcastAddress?.let { targets.add(it) }
 
                 val probeXml = OnvifProbeMessage.create()
                 val probeBytes = probeXml.toByteArray(Charsets.UTF_8)
-                val sendPacket = DatagramPacket(probeBytes, probeBytes.size, group, MULTICAST_PORT)
-                socket.send(sendPacket)
+
+                for (burst in 0 until 3) {
+                    for (target in targets) {
+                        val packet = DatagramPacket(probeBytes, probeBytes.size, target, MULTICAST_PORT)
+                        runCatching { socket.send(packet) }
+                    }
+                    if (burst < 2) delay(100)
+                }
 
                 val buffer = ByteArray(BUFFER_SIZE)
                 val receivePacket = DatagramPacket(buffer, buffer.size)
@@ -54,6 +69,7 @@ class OnvifDiscoveryClient(
 
                 while (coroutineContext.isActive && (System.currentTimeMillis() - startTime) < timeoutMs) {
                     try {
+                        receivePacket.length = buffer.size
                         socket.receive(receivePacket)
                         val responseXml = String(receivePacket.data, 0, receivePacket.length, Charsets.UTF_8)
                         val discovered = parser.parse(responseXml)
@@ -73,8 +89,9 @@ class OnvifDiscoveryClient(
 
     companion object {
         const val MULTICAST_ADDRESS = "239.255.255.250"
+        const val GLOBAL_BROADCAST_ADDRESS = "255.255.255.255"
         const val MULTICAST_PORT = 3702
-        const val DEFAULT_TIMEOUT_MS = 3000
+        const val DEFAULT_TIMEOUT_MS = 5000
         private const val BUFFER_SIZE = 8192
     }
 }

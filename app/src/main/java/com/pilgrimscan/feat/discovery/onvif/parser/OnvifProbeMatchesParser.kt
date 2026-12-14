@@ -5,6 +5,7 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.StringReader
 import java.net.URI
+import java.net.URLDecoder
 
 class OnvifProbeMatchesParser {
     private val factory: XmlPullParserFactory =
@@ -83,14 +84,19 @@ class OnvifProbeMatchesParser {
         types: List<String>,
         scopes: List<String>,
     ): OnvifDevice? {
-        if (!isVideoTransmitter(types, scopes)) return null
+        if (!isVideoTransmitter(serviceUrl, types, scopes)) return null
 
         val uri = runCatching { URI(serviceUrl) }.getOrNull() ?: return null
         val host = uri.host ?: return null
         val port = if (uri.port != -1) uri.port else 80
 
-        val hardware = scopes.firstOrNull { it.contains("/hardware/") }?.substringAfter("/hardware/")
-        val name = scopes.firstOrNull { it.contains("/name/") }?.substringAfter("/name/")?.replace('_', ' ')
+        val rawHardware = scopes.firstOrNull { it.contains("/hardware/", ignoreCase = true) }?.substringAfter("/hardware/")
+        val hardware = rawHardware?.let { decodeUrlComponent(it) }
+
+        val rawName = scopes.firstOrNull { it.contains("/name/", ignoreCase = true) }?.substringAfter("/name/")
+        val name = rawName?.let { decodeUrlComponent(it) }?.replace('_', ' ')
+
+        val mac = extractMac(scopes)
 
         return OnvifDevice(
             endpointReference = endpoint,
@@ -101,20 +107,37 @@ class OnvifProbeMatchesParser {
             scopes = scopes,
             hardware = hardware,
             name = name,
+            macAddress = mac,
         )
     }
 
     private fun isVideoTransmitter(
+        serviceUrl: String,
         types: List<String>,
         scopes: List<String>,
     ): Boolean {
-        val hasVideoType = types.any { it.contains("NetworkVideoTransmitter", ignoreCase = true) }
-        val hasOnvifScope =
-            scopes.any {
-                it.contains("onvif://", ignoreCase = true) ||
-                    it.contains("video_encoder", ignoreCase = true) ||
-                    it.contains("/hardware/", ignoreCase = true)
-            }
-        return hasVideoType || hasOnvifScope
+        val hasOnvifUrl = serviceUrl.contains("/onvif", ignoreCase = true) ||
+            serviceUrl.contains("device_service", ignoreCase = true)
+        val hasVideoType = types.any {
+            it.contains("NetworkVideoTransmitter", ignoreCase = true) ||
+                it.contains("Network_Video_Transmitter", ignoreCase = true)
+        }
+        val hasOnvifScope = scopes.any {
+            it.contains("onvif://", ignoreCase = true) ||
+                it.contains("video_encoder", ignoreCase = true) ||
+                it.contains("Streaming", ignoreCase = true)
+        }
+        return hasOnvifUrl && (hasVideoType || hasOnvifScope || types.isEmpty())
     }
+
+    private fun extractMac(scopes: List<String>): String? {
+        val macScope = scopes.firstOrNull {
+            it.contains("/mac/", ignoreCase = true) || it.contains("/MAC/", ignoreCase = true)
+        } ?: return null
+        val raw = macScope.substringAfterLast('/')
+        return raw.takeIf { it.isNotBlank() }
+    }
+
+    private fun decodeUrlComponent(value: String): String =
+        runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
 }

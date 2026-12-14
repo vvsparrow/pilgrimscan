@@ -71,7 +71,7 @@ class DiscoveryCoordinator(
 
     private suspend fun collectOnvif() {
         onvifClient.discover().collect { onvif ->
-            val mac = arpReader.findMacForIp(onvif.ipAddress) ?: onvif.ipAddress
+            val mac = onvif.macAddress ?: arpReader.findMacForIp(onvif.ipAddress) ?: onvif.ipAddress
             val device =
                 DiscoveredDevice(
                     macAddress = DiscoveredDevice.normalizeMac(mac),
@@ -125,11 +125,18 @@ class DiscoveryCoordinator(
     private suspend fun collectFallback(ips: List<String>) {
         subnetScanner.scanIps(ips).collect { fallback ->
             val mac = fallback.macAddress ?: fallback.ipAddress
+            val httpPort =
+                when {
+                    fallback.openPorts.contains(2020) -> 2020
+                    fallback.openPorts.contains(80) -> 80
+                    fallback.openPorts.contains(8080) -> 8080
+                    else -> fallback.openPorts.firstOrNull() ?: 80
+                }
             val device =
                 DiscoveredDevice(
                     macAddress = DiscoveredDevice.normalizeMac(mac),
                     ipAddress = fallback.ipAddress,
-                    httpPort = if (fallback.openPorts.contains(80)) 80 else fallback.openPorts.firstOrNull() ?: 80,
+                    httpPort = httpPort,
                     rtspPort = 554,
                     vendor = CameraVendor.OEM_FALLBACK,
                     model = "OEM Device",

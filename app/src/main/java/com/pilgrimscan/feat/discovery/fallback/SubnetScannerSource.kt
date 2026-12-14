@@ -20,7 +20,7 @@ data class FallbackDevice(
 class SubnetScannerSource(
     private val arpReader: ArpTableReader = ArpTableReader(),
     concurrencyLimit: Int = 32,
-    private val socketTimeoutMs: Int = 300,
+    private val socketTimeoutMs: Int = 250,
 ) {
     private val semaphore = Semaphore(concurrencyLimit)
 
@@ -61,7 +61,10 @@ class SubnetScannerSource(
         }
         if (openPorts.isEmpty()) return null
 
-        val hasVideoOrCameraService = openPorts.any { it == 554 || it == 8899 || it == 34567 }
+        val hasVideoOrCameraService =
+            openPorts.any {
+                it == 554 || it == 2020 || it == 8000 || it == 8899 || it == 34567 || it == 37777
+            }
         if (!hasVideoOrCameraService) return null
 
         val mac = arpReader.findMacForIp(ip)
@@ -84,6 +87,6 @@ class SubnetScannerSource(
         }.getOrDefault(false)
 
     companion object {
-        val CAMERA_PORTS = listOf(80, 554, 8899, 34567)
+        val CAMERA_PORTS = listOf(80, 554, 2020, 8000, 8080, 8899, 34567, 37777)
     }
 }
