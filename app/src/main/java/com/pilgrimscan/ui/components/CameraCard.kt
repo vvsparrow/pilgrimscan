@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -41,7 +43,6 @@ import com.pilgrimscan.ui.theme.ErrorCrimson
 import com.pilgrimscan.ui.theme.ObsidianBackground
 import com.pilgrimscan.ui.theme.PilgrimEmerald
 import com.pilgrimscan.ui.theme.TextPrimary
-import com.pilgrimscan.ui.theme.TextSecondary
 import com.pilgrimscan.ui.theme.WarningAmber
 
 @Composable
@@ -82,40 +83,38 @@ fun CameraCard(
                     )
                 }
 
+                val (statusText, statusColor) = when (authStatus) {
+                    CameraAuthStatus.AUTHORIZED ->
+                        stringResource(R.string.auth_status_authorized) to PilgrimEmerald
+                    CameraAuthStatus.FACTORY_DEFAULT ->
+                        stringResource(R.string.auth_status_factory_default) to WarningAmber
+                    CameraAuthStatus.UNAUTHORIZED ->
+                        stringResource(R.string.auth_status_unauthorized) to ErrorCrimson
+                    CameraAuthStatus.CHECKING ->
+                        stringResource(R.string.auth_status_checking) to CyberCyan
+                }
+
                 Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
+                        .background(statusColor.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+                        .border(1.dp, statusColor.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
+                        .clickable(onClick = onAuthClick)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    val (statusText, statusColor) = when (authStatus) {
-                        CameraAuthStatus.AUTHORIZED -> Pair(
-                            stringResource(R.string.auth_status_authorized),
-                            PilgrimEmerald
-                        )
-                        CameraAuthStatus.FACTORY_DEFAULT -> Pair(
-                            stringResource(R.string.auth_status_factory_default),
-                            WarningAmber
-                        )
-                        CameraAuthStatus.UNAUTHORIZED -> Pair(
-                            stringResource(R.string.auth_status_unauthorized),
-                            ErrorCrimson
-                        )
-                        CameraAuthStatus.CHECKING -> Pair(
-                            stringResource(R.string.auth_status_checking),
-                            CyberCyan
-                        )
-                    }
-
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .background(statusColor, CircleShape)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = statusText,
                         color = statusColor,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .background(ObsidianBackground.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
-                            .border(1.dp, statusColor, RoundedCornerShape(4.dp))
-                            .clickable(onClick = onAuthClick)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
