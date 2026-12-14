@@ -149,7 +149,7 @@ fun ScannerScreen(
     }
 
     state.selectedDeviceForAiming?.let { device ->
-        val creds = credentialVault.getCredentials(device.ipAddress)
+        val creds = credentialVault.getCredentials(device.macAddress, device.ipAddress)
         val rtspUri = rtspUriResolver.resolveSubStreamUri(device, creds)
         LivePlayerModal(
             rtspUri = rtspUri,
@@ -158,12 +158,12 @@ fun ScannerScreen(
     }
 
     state.selectedDeviceForAuth?.let { device ->
-        val creds = credentialVault.getCredentials(device.ipAddress)
+        val creds = credentialVault.getCredentials(device.macAddress, device.ipAddress)
         AuthDialog(
             host = device.ipAddress,
             initialUser = creds.username,
             initialPass = creds.password,
-            onSave = { u, p -> viewModel.handleIntent(ScannerUiIntent.SaveCredentials(device.ipAddress, u, p)) },
+            onSave = { u, p -> viewModel.handleIntent(ScannerUiIntent.SaveCredentials(device.macAddress, device.ipAddress, u, p)) },
             onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissAuth) }
         )
     }

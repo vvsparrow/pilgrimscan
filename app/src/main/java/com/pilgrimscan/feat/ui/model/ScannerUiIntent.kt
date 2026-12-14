@@ -29,6 +29,7 @@ sealed interface ScannerUiIntent {
     data object DismissAuth : ScannerUiIntent
 
     data class SaveCredentials(
+        val mac: String? = null,
         val host: String,
         val username: String,
         val pass: String,

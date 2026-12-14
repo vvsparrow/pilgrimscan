@@ -43,7 +43,7 @@ class ScannerViewModel(
             is ScannerUiIntent.DismissAiming -> _uiState.update { it.copy(selectedDeviceForAiming = null) }
             is ScannerUiIntent.SelectDeviceForAuth -> _uiState.update { it.copy(selectedDeviceForAuth = intent.device) }
             is ScannerUiIntent.DismissAuth -> _uiState.update { it.copy(selectedDeviceForAuth = null) }
-            is ScannerUiIntent.SaveCredentials -> saveCredentials(intent.host, intent.username, intent.pass)
+            is ScannerUiIntent.SaveCredentials -> saveCredentials(intent.mac, intent.host, intent.username, intent.pass)
         }
     }
 
@@ -57,11 +57,12 @@ class ScannerViewModel(
     }
 
     private fun saveCredentials(
+        mac: String?,
         host: String,
         user: String,
         pass: String,
     ) {
-        credentialVault.setCredentials(host, CameraCredentials(user, pass))
+        credentialVault.setCredentials(mac, host, CameraCredentials(user, pass))
         _uiState.update { it.copy(selectedDeviceForAuth = null) }
         viewModelScope.launch {
             _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true))

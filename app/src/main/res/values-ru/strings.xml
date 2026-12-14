@@ -16,13 +16,14 @@
   <string name="credentials_title">Логин / Пароль</string>
   <string name="username">Логин</string>
   <string name="password">Пароль</string>
+  <string name="show_password">Показать пароль</string>
+  <string name="hide_password">Скрыть пароль</string>
   <string name="save">Сохранить</string>
   <string name="stream_key">Ключ потока</string>
   <string name="custom_rtmp_url">Полный RTMP URL</string>
   <string name="empty_scanning_title">Поиск камер…</string>
   <string name="empty_scanning_subtitle">Опрос устройств в сети %1$s</string>
   <string name="empty_no_cameras_title">Камеры не найдены</string>
-  <string name="empty_no_cameras_subtitle">В сети %1$s устройства не обнаружены. Убедитесь, что
-    камеры включены и находятся в одной сети с телефоном.</string>
+  <string name="empty_no_cameras_subtitle">В сети %1$s устройства не обнаружены. Убедитесь, что камеры включены и находятся в одной сети с телефоном.</string>
   <string name="default_subnet_label">локальной сети</string>
 </resources>

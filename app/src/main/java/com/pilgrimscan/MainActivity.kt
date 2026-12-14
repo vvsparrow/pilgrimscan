@@ -18,7 +18,7 @@ import com.pilgrimscan.ui.theme.PilgrimScanTheme
 class MainActivity : ComponentActivity() {
     private val wifiLockManager by lazy { WifiLockManager(this) }
     private val networkResolver by lazy { NetworkInterfaceResolver() }
-    private val credentialVault by lazy { CredentialVault() }
+    private val credentialVault by lazy { CredentialVault(applicationContext) }
 
     private val coordinator by lazy {
         DiscoveryCoordinator(

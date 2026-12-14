@@ -16,13 +16,14 @@
   <string name="credentials_title">Credentials</string>
   <string name="username">Username</string>
   <string name="password">Password</string>
+  <string name="show_password">Show password</string>
+  <string name="hide_password">Hide password</string>
   <string name="save">Save</string>
   <string name="stream_key">Stream Key</string>
   <string name="custom_rtmp_url">Full RTMP URL</string>
   <string name="empty_scanning_title">Searching for cameras…</string>
   <string name="empty_scanning_subtitle">Probing devices in %1$s</string>
   <string name="empty_no_cameras_title">No cameras found</string>
-  <string name="empty_no_cameras_subtitle">No devices found in %1$s. Make sure cameras are powered
-    on and on the same network as your phone.</string>
+  <string name="empty_no_cameras_subtitle">No devices found in %1$s. Make sure cameras are powered on and on the same network as your phone.</string>
   <string name="default_subnet_label">local network</string>
 </resources>
