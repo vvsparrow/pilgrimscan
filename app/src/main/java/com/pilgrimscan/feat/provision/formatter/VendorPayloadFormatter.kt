@@ -62,7 +62,10 @@ object ProvisionFormatterFactory {
             CameraVendor.HIKVISION -> HikvisionPayloadFormatter()
             CameraVendor.DAHUA -> DahuaPayloadFormatter()
             CameraVendor.UNIVIEW -> UniviewPayloadFormatter()
-            CameraVendor.ONVIF_GENERIC, CameraVendor.OEM_FALLBACK, CameraVendor.UNKNOWN -> HikvisionPayloadFormatter()
+            CameraVendor.TP_LINK,
+            CameraVendor.ONVIF_GENERIC,
+            CameraVendor.OEM_FALLBACK,
+            CameraVendor.UNKNOWN -> HikvisionPayloadFormatter()
         }
     }
 }

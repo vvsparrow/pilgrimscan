@@ -72,12 +72,13 @@ class DiscoveryCoordinator(
     private suspend fun collectOnvif() {
         onvifClient.discover().collect { onvif ->
             val mac = onvif.macAddress ?: arpReader.findMacForIp(onvif.ipAddress) ?: onvif.ipAddress
+            val normalizedMac = DiscoveredDevice.normalizeMac(mac)
             val device =
                 DiscoveredDevice(
-                    macAddress = DiscoveredDevice.normalizeMac(mac),
+                    macAddress = normalizedMac,
                     ipAddress = onvif.ipAddress,
                     httpPort = onvif.port,
-                    vendor = resolveOnvifVendor(onvif.hardware, onvif.scopes),
+                    vendor = DeviceVendorMatcher.resolveVendor(normalizedMac, onvif.hardware, onvif.scopes),
                     model = onvif.hardware ?: onvif.name ?: "ONVIF Camera",
                     onvifServiceUrl = onvif.serviceUrl,
                     discoveryMethods = setOf(DiscoveryMethod.ONVIF),
@@ -125,6 +126,7 @@ class DiscoveryCoordinator(
     private suspend fun collectFallback(ips: List<String>) {
         subnetScanner.scanIps(ips).collect { fallback ->
             val mac = fallback.macAddress ?: fallback.ipAddress
+            val normalizedMac = DiscoveredDevice.normalizeMac(mac)
             val httpPort =
                 when {
                     fallback.openPorts.contains(2020) -> 2020
@@ -132,14 +134,20 @@ class DiscoveryCoordinator(
                     fallback.openPorts.contains(8080) -> 8080
                     else -> fallback.openPorts.firstOrNull() ?: 80
                 }
+            val vendor =
+                if (DeviceVendorMatcher.isTpLinkMac(normalizedMac)) {
+                    CameraVendor.TP_LINK
+                } else {
+                    CameraVendor.OEM_FALLBACK
+                }
             val device =
                 DiscoveredDevice(
-                    macAddress = DiscoveredDevice.normalizeMac(mac),
+                    macAddress = normalizedMac,
                     ipAddress = fallback.ipAddress,
                     httpPort = httpPort,
                     rtspPort = 554,
-                    vendor = CameraVendor.OEM_FALLBACK,
-                    model = "OEM Device",
+                    vendor = vendor,
+                    model = if (vendor == CameraVendor.TP_LINK) "TP-Link Tapo" else "OEM Device",
                     openPorts = fallback.openPorts.toSet(),
                     discoveryMethods = setOf(DiscoveryMethod.FALLBACK_SCAN),
                 )
@@ -154,19 +162,6 @@ class DiscoveryCoordinator(
         val merged = existing?.mergeWith(device) ?: device
         deviceMap[key] = merged
         _devices.value = deviceMap.values.toList()
-    }
-
-    private fun resolveOnvifVendor(
-        hardware: String?,
-        scopes: List<String>,
-    ): CameraVendor {
-        val text = (hardware.orEmpty() + " " + scopes.joinToString(" ")).lowercase()
-        return when {
-            text.contains("hikvision") || text.contains("ds-2cd") -> CameraVendor.HIKVISION
-            text.contains("dahua") || text.contains("ipc-") -> CameraVendor.DAHUA
-            text.contains("uniview") || text.contains("univ") -> CameraVendor.UNIVIEW
-            else -> CameraVendor.ONVIF_GENERIC
-        }
     }
 
     companion object {

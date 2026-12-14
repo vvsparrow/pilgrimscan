@@ -26,6 +26,14 @@ class SnapshotUriResolver {
                 candidates.add("$base/onvif/snapshot")
             }
 
+            CameraVendor.TP_LINK -> {
+                candidates.add("$base/onvif/snapshot")
+                device.onvifServiceUrl?.let { serviceUrl ->
+                    val snapshotUrl = serviceUrl.replace("device_service", "snapshot")
+                    candidates.add(snapshotUrl)
+                }
+            }
+
             CameraVendor.ONVIF_GENERIC -> {
                 device.onvifServiceUrl?.let { serviceUrl ->
                     val snapshotUrl = serviceUrl.replace("device_service", "snapshot")
