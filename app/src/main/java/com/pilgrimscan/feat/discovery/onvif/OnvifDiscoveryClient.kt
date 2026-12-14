@@ -41,6 +41,7 @@ class OnvifDiscoveryClient(
                 socket.bind(InetSocketAddress(0))
                 val multicastGroup = InetAddress.getByName(MULTICAST_ADDRESS)
                 if (netIf != null) {
+                    socket.networkInterface = netIf
                     socket.joinGroup(InetSocketAddress(multicastGroup, MULTICAST_PORT), netIf)
                 }
 

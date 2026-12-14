@@ -96,7 +96,7 @@ class OnvifProbeMatchesParser {
         val rawName = scopes.firstOrNull { it.contains("/name/", ignoreCase = true) }?.substringAfter("/name/")
         val name = rawName?.let { decodeUrlComponent(it) }?.replace('_', ' ')
 
-        val mac = extractMac(scopes)
+        val mac = extractMac(scopes, endpoint)
 
         return OnvifDevice(
             endpointReference = endpoint,
@@ -130,12 +130,23 @@ class OnvifProbeMatchesParser {
         return hasOnvifUrl && (hasVideoType || hasOnvifScope || types.isEmpty())
     }
 
-    private fun extractMac(scopes: List<String>): String? {
+    private fun extractMac(scopes: List<String>, endpoint: String): String? {
         val macScope = scopes.firstOrNull {
             it.contains("/mac/", ignoreCase = true) || it.contains("/MAC/", ignoreCase = true)
-        } ?: return null
-        val raw = macScope.substringAfterLast('/')
-        return raw.takeIf { it.isNotBlank() }
+        }
+        if (macScope != null) {
+            val raw = macScope.substringAfterLast('/')
+            if (raw.isNotBlank()) return raw
+        }
+
+        val cleanUuid = endpoint.substringAfter("uuid:").replace("-", "")
+        if (cleanUuid.length >= 12) {
+            val candidate = cleanUuid.takeLast(12)
+            if (candidate.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+                return candidate.chunked(2).joinToString(":")
+            }
+        }
+        return null
     }
 
     private fun decodeUrlComponent(value: String): String =

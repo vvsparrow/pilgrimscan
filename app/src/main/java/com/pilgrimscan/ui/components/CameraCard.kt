@@ -167,14 +167,13 @@ fun CameraCard(
 }
 
 fun formatMacAddress(mac: String) = buildAnnotatedString {
-    if (mac.length >= 4) {
-        val prefix = mac.dropLast(4)
-        val suffix = mac.takeLast(4)
+    val highlightLength = if (mac.contains(":") && mac.length >= 5) 5 else 4
+    if (mac.length >= highlightLength) {
         withStyle(SpanStyle(color = TextSecondary)) {
-            append(prefix)
+            append(mac.dropLast(highlightLength))
         }
         withStyle(SpanStyle(color = CyberCyan, fontWeight = FontWeight.Bold)) {
-            append(suffix)
+            append(mac.takeLast(highlightLength))
         }
     } else {
         withStyle(SpanStyle(color = TextSecondary)) {

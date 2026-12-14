@@ -1,11 +1,11 @@
 package com.pilgrimscan.feat.discovery.fallback
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.net.InetSocketAddress
@@ -20,7 +20,7 @@ data class FallbackDevice(
 class SubnetScannerSource(
     private val arpReader: ArpTableReader = ArpTableReader(),
     concurrencyLimit: Int = 32,
-    private val socketTimeoutMs: Int = 250,
+    private val socketTimeoutMs: Int = 200,
 ) {
     private val semaphore = Semaphore(concurrencyLimit)
 
@@ -28,18 +28,14 @@ class SubnetScannerSource(
         ips: List<String>,
         ports: List<Int> = CAMERA_PORTS,
     ): Flow<FallbackDevice> =
-        flow {
+        channelFlow {
             coroutineScope {
-                val tasks =
-                    ips.map { ip ->
-                        async(Dispatchers.IO) {
-                            probeHost(ip, ports)
+                for (ip in ips) {
+                    launch(Dispatchers.IO) {
+                        val device = probeHost(ip, ports)
+                        if (device != null) {
+                            send(device)
                         }
-                    }
-                tasks.forEach { deferred ->
-                    val result = deferred.await()
-                    if (result != null) {
-                        emit(result)
                     }
                 }
             }
@@ -87,6 +83,6 @@ class SubnetScannerSource(
         }.getOrDefault(false)
 
     companion object {
-        val CAMERA_PORTS = listOf(80, 554, 2020, 8000, 8080, 8899, 34567, 37777)
+        val CAMERA_PORTS = listOf(554, 2020, 34567, 8899, 8000, 37777, 80, 8080)
     }
 }
