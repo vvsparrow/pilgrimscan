@@ -11,6 +11,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pilgrimscan.R
+import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
 import com.pilgrimscan.feat.media.snapshot.SnapshotUriResolver
@@ -27,6 +28,7 @@ fun ScannerScreen(
     snapshotUriResolver: SnapshotUriResolver = remember { SnapshotUriResolver() }
 ) {
     val state by viewModel.uiState.collectAsState()
+    val authEvaluator = remember(credentialVault) { AuthStatusEvaluator(credentialVault) }
     var showFilterModal by remember { mutableStateOf(false) }
     var hasScanned by remember { mutableStateOf(false) }
 
@@ -92,18 +94,21 @@ fun ScannerScreen(
                     Spacer(modifier = Modifier.weight(1f))
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    items(state.filteredDevices, key = { it.macAddress }) { device ->
-                        CameraCard(
-                            device = device,
-                            snapshotUrl = snapshotUriResolver.resolvePrimarySnapshotUrl(device),
-                            onAimingClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(device)) },
-                            onAuthClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(device)) }
-                        )
+                key(state.credentialsRevision) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        items(state.filteredDevices, key = { it.macAddress }) { device ->
+                            CameraCard(
+                                device = device,
+                                authStatus = authEvaluator.evaluate(device),
+                                snapshotUrl = snapshotUriResolver.resolvePrimarySnapshotUrl(device),
+                                onAimingClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(device)) },
+                                onAuthClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(device)) }
+                            )
+                        }
                     }
                 }
             }

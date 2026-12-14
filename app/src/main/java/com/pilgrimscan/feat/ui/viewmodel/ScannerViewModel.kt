@@ -68,14 +68,25 @@ class ScannerViewModel(
             credentialVault.setSiteMasterProfile(siteProfile)
             _uiState.update { it.copy(siteMasterProfile = siteProfile) }
         }
-        _uiState.update { it.copy(selectedDeviceForAuth = null) }
+        _uiState.update {
+            it.copy(
+                selectedDeviceForAuth = null,
+                credentialsRevision = it.credentialsRevision + 1
+            )
+        }
         viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 
     private fun saveSiteMasterProfile(user: String, pass: String, isEnabled: Boolean) {
         val profile = SiteMasterProfile(user, pass, isEnabled)
         credentialVault.setSiteMasterProfile(profile)
-        _uiState.update { it.copy(siteMasterProfile = profile, isSiteMasterDialogVisible = false) }
+        _uiState.update {
+            it.copy(
+                siteMasterProfile = profile,
+                isSiteMasterDialogVisible = false,
+                credentialsRevision = it.credentialsRevision + 1
+            )
+        }
         viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 

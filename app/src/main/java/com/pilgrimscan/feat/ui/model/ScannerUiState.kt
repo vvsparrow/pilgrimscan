@@ -15,6 +15,7 @@ data class ScannerUiState(
     val siteMasterProfile: SiteMasterProfile = SiteMasterProfile(),
     val interfaceName: String? = null,
     val localSubnetCidr: String? = null,
+    val credentialsRevision: Long = 0L,
 ) {
     val filteredDevices: List<DiscoveredDevice>
         get() = devices.filter { device ->

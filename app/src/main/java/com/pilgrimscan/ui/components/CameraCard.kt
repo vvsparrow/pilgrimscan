@@ -3,6 +3,7 @@ package com.pilgrimscan.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,10 +32,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.pilgrimscan.R
+import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.ui.theme.CardBorder
 import com.pilgrimscan.ui.theme.CardSurface
 import com.pilgrimscan.ui.theme.CyberCyan
+import com.pilgrimscan.ui.theme.ErrorCrimson
 import com.pilgrimscan.ui.theme.ObsidianBackground
 import com.pilgrimscan.ui.theme.PilgrimEmerald
 import com.pilgrimscan.ui.theme.TextPrimary
@@ -44,6 +47,7 @@ import com.pilgrimscan.ui.theme.WarningAmber
 @Composable
 fun CameraCard(
     device: DiscoveredDevice,
+    authStatus: CameraAuthStatus,
     snapshotUrl: String?,
     onAimingClick: () -> Unit,
     onAuthClick: () -> Unit,
@@ -83,12 +87,24 @@ fun CameraCard(
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
                 ) {
-                    val statusText = if (device.isActivated) {
-                        stringResource(R.string.device_activated)
-                    } else {
-                        stringResource(R.string.device_inactive)
+                    val (statusText, statusColor) = when (authStatus) {
+                        CameraAuthStatus.AUTHORIZED -> Pair(
+                            stringResource(R.string.auth_status_authorized),
+                            PilgrimEmerald
+                        )
+                        CameraAuthStatus.FACTORY_DEFAULT -> Pair(
+                            stringResource(R.string.auth_status_factory_default),
+                            WarningAmber
+                        )
+                        CameraAuthStatus.UNAUTHORIZED -> Pair(
+                            stringResource(R.string.auth_status_unauthorized),
+                            ErrorCrimson
+                        )
+                        CameraAuthStatus.CHECKING -> Pair(
+                            stringResource(R.string.auth_status_checking),
+                            CyberCyan
+                        )
                     }
-                    val statusColor = if (device.isActivated) PilgrimEmerald else WarningAmber
 
                     Text(
                         text = statusText,
@@ -98,6 +114,7 @@ fun CameraCard(
                         modifier = Modifier
                             .background(ObsidianBackground.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
                             .border(1.dp, statusColor, RoundedCornerShape(4.dp))
+                            .clickable(onClick = onAuthClick)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
