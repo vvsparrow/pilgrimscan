@@ -1,18 +1,21 @@
 package com.pilgrimscan.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
+import com.pilgrimscan.feat.export.builder.CommissioningReportBuilder
+import com.pilgrimscan.feat.export.provider.ContextReportStringProvider
+import com.pilgrimscan.feat.export.share.ReportShareManager
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
 import com.pilgrimscan.feat.media.snapshot.SnapshotUriResolver
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
@@ -27,9 +30,15 @@ fun ScannerScreen(
     rtspUriResolver: RtspUriResolver = RtspUriResolver(),
     snapshotUriResolver: SnapshotUriResolver = remember { SnapshotUriResolver() }
 ) {
+    val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val stringProvider = remember(context) { ContextReportStringProvider(context) }
     val authEvaluator = remember(credentialVault) { AuthStatusEvaluator(credentialVault) }
+    val reportBuilder = remember(authEvaluator) { CommissioningReportBuilder(authEvaluator) }
+    val shareManager = remember(context, stringProvider) { ReportShareManager(context, stringProvider) }
+
     var showFilterModal by remember { mutableStateOf(false) }
+    var showExportDialog by remember { mutableStateOf(false) }
     var hasScanned by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.isScanning) {
@@ -48,6 +57,13 @@ fun ScannerScreen(
                 cidr = state.localSubnetCidr,
                 isSiteMasterActive = state.siteMasterProfile.isEnabled && state.siteMasterProfile.password.isNotEmpty(),
                 onSiteMasterClick = { viewModel.handleIntent(ScannerUiIntent.OpenSiteMasterDialog) },
+                onExportClick = {
+                    if (state.filteredDevices.isEmpty()) {
+                        Toast.makeText(context, context.getString(R.string.export_no_devices), Toast.LENGTH_SHORT).show()
+                    } else {
+                        showExportDialog = true
+                    }
+                },
                 onStartScan = { viewModel.handleIntent(ScannerUiIntent.StartScan) },
                 onStopScan = { viewModel.handleIntent(ScannerUiIntent.StopScan) }
             )
@@ -94,25 +110,40 @@ fun ScannerScreen(
                     Spacer(modifier = Modifier.weight(1f))
                 }
             } else {
-                key(state.credentialsRevision) {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        items(state.filteredDevices, key = { it.macAddress }) { device ->
-                            CameraCard(
-                                device = device,
-                                authStatus = authEvaluator.evaluate(device),
-                                snapshotUrl = snapshotUriResolver.resolvePrimarySnapshotUrl(device),
-                                onAimingClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(device)) },
-                                onAuthClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(device)) }
-                            )
-                        }
-                    }
-                }
+                ScannerDeviceList(
+                    devices = state.filteredDevices,
+                    credentialsRevision = state.credentialsRevision,
+                    authEvaluator = authEvaluator,
+                    snapshotUriResolver = snapshotUriResolver,
+                    onAimingClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(it)) },
+                    onAuthClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(it)) },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
+    }
+
+    if (showExportDialog) {
+        ExportReportDialog(
+            totalDevices = state.filteredDevices.size,
+            onExportPdf = {
+                showExportDialog = false
+                val report = reportBuilder.build(
+                    devices = state.filteredDevices,
+                    subnetCidr = state.localSubnetCidr
+                )
+                shareManager.sharePdf(report)
+            },
+            onExportCsv = {
+                showExportDialog = false
+                val report = reportBuilder.build(
+                    devices = state.filteredDevices,
+                    subnetCidr = state.localSubnetCidr
+                )
+                shareManager.shareCsv(report)
+            },
+            onDismiss = { showExportDialog = false }
+        )
     }
 
     ScannerModals(

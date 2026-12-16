@@ -24,6 +24,7 @@ fun HeaderBar(
     cidr: String?,
     isSiteMasterActive: Boolean,
     onSiteMasterClick: () -> Unit,
+    onExportClick: () -> Unit,
     onStartScan: () -> Unit,
     onStopScan: () -> Unit
 ) {
@@ -58,6 +59,22 @@ fun HeaderBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            IconButton(
+                onClick = onExportClick,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(InputBackground)
+                    .border(1.dp, CardBorder, RoundedCornerShape(8.dp))
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_share),
+                    contentDescription = stringResource(R.string.export_title),
+                    tint = CyberCyan,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
             IconButton(
                 onClick = onSiteMasterClick,
                 modifier = Modifier
