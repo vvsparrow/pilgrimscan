@@ -73,4 +73,5 @@
   <string name="report_generic_camera">Generic IP Camera</string>
   <string name="report_default_site_name">Local Facility</string>
   <string name="report_unknown_subnet">Unknown Subnet</string>
+    <string name="report_th_name">Name</string>
 </resources>

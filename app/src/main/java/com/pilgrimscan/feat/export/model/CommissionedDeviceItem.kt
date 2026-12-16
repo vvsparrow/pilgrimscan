@@ -11,5 +11,6 @@ data class CommissionedDeviceItem(
     val macAddress: String,
     val serialNumber: String,
     val rtspUrl: String,
-    val authStatus: CameraAuthStatus
+    val authStatus: CameraAuthStatus,
+    val customName: String = ""
 )

@@ -14,6 +14,7 @@ class ContextReportStringProvider(
     override val metaDate: String get() = context.getString(R.string.report_date_label)
     override val metaTotalDevices: String get() = context.getString(R.string.report_total_devices_label)
     override val thIndex: String get() = context.getString(R.string.report_th_index)
+    override val thName: String get() = context.getString(R.string.report_th_name)
     override val thVendor: String get() = context.getString(R.string.report_th_vendor)
     override val thModel: String get() = context.getString(R.string.report_th_model)
     override val thIp: String get() = context.getString(R.string.report_th_ip)

@@ -73,4 +73,5 @@
   <string name="report_generic_camera">IP-камера</string>
   <string name="report_default_site_name">Локальный объект</string>
   <string name="report_unknown_subnet">Неизвестная подсеть</string>
+    <string name="report_th_name">Имя</string>
 </resources>

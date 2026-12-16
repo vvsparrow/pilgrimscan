@@ -10,6 +10,7 @@ interface ReportStringProvider {
     val metaDate: String
     val metaTotalDevices: String
     val thIndex: String
+    val thName: String
     val thVendor: String
     val thModel: String
     val thIp: String
