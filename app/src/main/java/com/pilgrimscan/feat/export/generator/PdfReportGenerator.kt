@@ -12,9 +12,10 @@ import java.io.OutputStream
 
 class PdfReportGenerator {
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boldPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val tableDrawer = PdfTableDrawer(textPaint, linePaint)
+    private val tableDrawer = PdfTableDrawer(textPaint, linePaint, fillPaint)
 
     fun generate(
         report: CommissioningReport,
@@ -35,7 +36,7 @@ class PdfReportGenerator {
             if (pageNum == 1) {
                 drawPageOneLayout(canvas, report, stringProvider, pageDevices)
             } else {
-                drawSubsequentPageLayout(canvas, stringProvider, pageDevices)
+                drawSubsequentPageLayout(canvas, report, stringProvider, pageDevices)
             }
 
             if (pageNum == totalPages) {
@@ -64,66 +65,89 @@ class PdfReportGenerator {
         return result
     }
 
+    private fun computeDocumentTitle(report: CommissioningReport, strings: ReportStringProvider): String {
+        return if (report.siteName.isNotBlank() && report.siteName != strings.defaultSiteName) {
+            "${strings.reportTitle} — ${report.siteName}"
+        } else {
+            strings.reportTitle
+        }
+    }
+
     private fun drawPageOneLayout(
         canvas: Canvas,
         report: CommissioningReport,
         strings: ReportStringProvider,
         devices: List<CommissionedDeviceItem>
     ) {
-        fillPaint.color = Color.parseColor("#12161F")
-        canvas.drawRect(0f, 0f, 595f, 75f, fillPaint)
-        fillPaint.color = Color.parseColor("#00E676")
-        canvas.drawRect(0f, 73f, 595f, 75f, fillPaint)
+        boldPaint.color = Color.parseColor("#0F172A")
+        boldPaint.textSize = 13f
+        boldPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
-        textPaint.color = Color.WHITE
-        textPaint.textSize = 12f
-        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText(strings.reportTitle, 24f, 38f, textPaint)
+        val fullTitle = computeDocumentTitle(report, strings)
+        canvas.drawText(fullTitle, 24f, 38f, boldPaint)
 
-        textPaint.color = Color.parseColor("#00E5FF")
+        textPaint.color = Color.parseColor("#475569")
         textPaint.textSize = 8.5f
-        textPaint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
-        canvas.drawText(strings.reportSubtitle, 24f, 55f, textPaint)
+        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        canvas.drawText(strings.reportSubtitle, 24f, 52f, textPaint)
 
-        textPaint.color = Color.parseColor("#1E2638")
-        textPaint.textSize = 8.5f
-        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText("${strings.metaSite}: ${report.siteName}", 24f, 96f, textPaint)
-        canvas.drawText("${strings.metaSubnet}: ${report.subnetCidr}", 320f, 96f, textPaint)
-        canvas.drawText("${strings.metaDate}: ${report.generatedAt}", 24f, 112f, textPaint)
-        canvas.drawText("${strings.metaTotalDevices}: ${report.totalDevices}", 320f, 112f, textPaint)
+        linePaint.strokeWidth = 1f
+        linePaint.color = Color.parseColor("#CBD5E1")
+        canvas.drawLine(24f, 62f, 571f, 62f, linePaint)
 
-        tableDrawer.drawTableHeader(canvas, 132f, strings)
-        tableDrawer.drawTableRows(canvas, 150f, devices, strings)
+        boldPaint.textSize = 8.5f
+        val siteLabel = "${strings.metaSite}: "
+        canvas.drawText(siteLabel, 24f, 80f, textPaint)
+        canvas.drawText(report.siteName, 24f + textPaint.measureText(siteLabel), 80f, boldPaint)
+
+        val subnetLabel = "${strings.metaSubnet}: "
+        canvas.drawText(subnetLabel, 320f, 80f, textPaint)
+        canvas.drawText(report.subnetCidr, 320f + textPaint.measureText(subnetLabel), 80f, boldPaint)
+
+        val dateLabel = "${strings.metaDate}: "
+        canvas.drawText(dateLabel, 24f, 96f, textPaint)
+        canvas.drawText(report.generatedAt, 24f + textPaint.measureText(dateLabel), 96f, boldPaint)
+
+        val totalLabel = "${strings.metaTotalDevices}: "
+        canvas.drawText(totalLabel, 320f, 96f, textPaint)
+        canvas.drawText(report.totalDevices.toString(), 320f + textPaint.measureText(totalLabel), 96f, boldPaint)
+
+        tableDrawer.drawTableHeader(canvas, 124f, strings)
+        tableDrawer.drawTableRows(canvas, 142f, devices, strings)
     }
 
     private fun drawSubsequentPageLayout(
         canvas: Canvas,
+        report: CommissioningReport,
         strings: ReportStringProvider,
         devices: List<CommissionedDeviceItem>
     ) {
-        fillPaint.color = Color.parseColor("#12161F")
-        canvas.drawRect(0f, 0f, 595f, 36f, fillPaint)
-        textPaint.color = Color.WHITE
-        textPaint.textSize = 9.5f
-        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText(strings.reportTitle, 24f, 22f, textPaint)
+        boldPaint.color = Color.parseColor("#0F172A")
+        boldPaint.textSize = 9.5f
+        boldPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
-        tableDrawer.drawTableHeader(canvas, 54f, strings)
-        tableDrawer.drawTableRows(canvas, 72f, devices, strings)
+        val compactTitle = computeDocumentTitle(report, strings)
+        canvas.drawText(compactTitle, 24f, 26f, boldPaint)
+
+        linePaint.strokeWidth = 0.8f
+        linePaint.color = Color.parseColor("#CBD5E1")
+        canvas.drawLine(24f, 34f, 571f, 34f, linePaint)
+
+        tableDrawer.drawTableHeader(canvas, 52f, strings)
+        tableDrawer.drawTableRows(canvas, 70f, devices, strings)
     }
 
     private fun drawSignaturesBlock(canvas: Canvas, strings: ReportStringProvider) {
-        linePaint.strokeWidth = 1f
-        linePaint.color = Color.parseColor("#94A3B8")
+        linePaint.strokeWidth = 0.8f
+        linePaint.color = Color.parseColor("#CBD5E1")
         canvas.drawLine(24f, 730f, 571f, 730f, linePaint)
 
-        textPaint.textSize = 8.5f
-        textPaint.color = Color.parseColor("#1E2638")
-        textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        boldPaint.textSize = 8.5f
+        boldPaint.color = Color.parseColor("#0F172A")
+        boldPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
-        canvas.drawText(strings.sigEngineer, 24f, 750f, textPaint)
-        canvas.drawText(strings.sigClient, 320f, 750f, textPaint)
+        canvas.drawText(strings.sigEngineer, 24f, 750f, boldPaint)
+        canvas.drawText(strings.sigClient, 320f, 750f, boldPaint)
 
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         textPaint.textSize = 8f
@@ -140,7 +164,7 @@ class PdfReportGenerator {
     ) {
         textPaint.textSize = 7.5f
         textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        textPaint.color = Color.parseColor("#64748B")
+        textPaint.color = Color.parseColor("#94A3B8")
 
         canvas.drawText(strings.footerNote, 24f, 810f, textPaint)
 

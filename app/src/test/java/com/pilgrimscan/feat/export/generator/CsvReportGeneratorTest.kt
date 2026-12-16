@@ -4,6 +4,7 @@ import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 import com.pilgrimscan.feat.export.fakes.FakeReportStringProvider
 import com.pilgrimscan.feat.export.model.CommissionedDeviceItem
 import com.pilgrimscan.feat.export.model.CommissioningReport
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,7 +13,7 @@ class CsvReportGeneratorTest {
     private val stringProvider = FakeReportStringProvider()
 
     @Test
-    fun givenReport_whenGenerate_thenReturnsMetadataAndHeaders() {
+    fun givenEmptyReport_whenGenerate_thenReturnsPureHeaderRowWithBom() {
         val report = CommissioningReport(
             siteName = "Warehouse 4",
             generatedAt = "2026-12-15 12:00:00",
@@ -23,14 +24,12 @@ class CsvReportGeneratorTest {
 
         val csv = generator.generate(report, stringProvider)
 
-        assertTrue(csv.contains("# Site: Warehouse 4"))
-        assertTrue(csv.contains("# Subnet: 192.168.1.0/24"))
-        assertTrue(csv.contains("# Total Devices: 0"))
-        assertTrue(csv.contains("Index,Vendor,Model,IP Address,HTTP Port,MAC Address,Serial Number,Security Status,RTSP URL"))
+        assertTrue(csv.startsWith("\uFEFF"))
+        assertEquals("\uFEFFIndex,Vendor,Model,IP Address,HTTP Port,MAC Address,Serial Number,Security Status,RTSP URL\n", csv)
     }
 
     @Test
-    fun givenReportWithDevices_whenGenerate_thenEscapesValues() {
+    fun givenReportWithDevices_whenGenerate_thenFormatsRowWithEscaping() {
         val report = CommissioningReport(
             siteName = "Plant, Unit \"A\"",
             generatedAt = "2026-12-15 12:00:00",
@@ -53,8 +52,8 @@ class CsvReportGeneratorTest {
 
         val csv = generator.generate(report, stringProvider)
 
-        assertTrue(csv.contains("# Site: \"Plant, Unit \"\"A\"\"\""))
         assertTrue(csv.contains("\"C310, Special\""))
+        assertTrue(csv.contains("TP-Link / Tapo"))
         assertTrue(csv.contains("8C:90:2D:F6:4C:B9"))
         assertTrue(csv.contains("rtsp://10.0.0.182:554/stream1"))
         assertTrue(csv.contains("Authorized"))

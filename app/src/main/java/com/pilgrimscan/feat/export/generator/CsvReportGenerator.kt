@@ -9,13 +9,8 @@ class CsvReportGenerator {
         stringProvider: ReportStringProvider
     ): String {
         val sb = StringBuilder()
-        sb.append("# ${stringProvider.reportTitle}\n")
-        sb.append("# ${stringProvider.metaSite}: ${escape(report.siteName)}\n")
-        sb.append("# ${stringProvider.metaDate}: ${report.generatedAt}\n")
-        sb.append("# ${stringProvider.metaSubnet}: ${report.subnetCidr}\n")
-        sb.append("# ${stringProvider.metaTotalDevices}: ${report.totalDevices}\n\n")
-
-        sb.append("Index,Vendor,Model,IP Address,HTTP Port,MAC Address,Serial Number,Security Status,RTSP URL\n")
+        sb.append('\uFEFF')
+        sb.append("${stringProvider.csvHeaders}\n")
 
         report.devices.forEach { d ->
             val statusStr = stringProvider.formatAuthStatus(d.authStatus)

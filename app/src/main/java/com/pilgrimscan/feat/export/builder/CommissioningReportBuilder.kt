@@ -17,10 +17,16 @@ class CommissioningReportBuilder(
     fun build(
         devices: List<DiscoveredDevice>,
         subnetCidr: String?,
-        siteName: String? = null
+        siteName: String? = null,
+        defaultSiteName: String = "Local Facility"
     ): CommissioningReport {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
-        val effectiveSiteName = siteName?.ifBlank { null } ?: "Pilgrim Facility"
+        val trimmed = siteName?.trim()
+        val effectiveSiteName = when {
+            !trimmed.isNullOrEmpty() -> trimmed
+            !subnetCidr.isNullOrBlank() -> subnetCidr
+            else -> defaultSiteName
+        }
         val effectiveSubnet = subnetCidr?.ifBlank { null } ?: "Unknown Subnet"
 
         val items = devices.mapIndexed { idx, device ->

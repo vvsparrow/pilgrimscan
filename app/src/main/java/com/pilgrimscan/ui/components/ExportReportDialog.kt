@@ -4,7 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -18,24 +18,20 @@ import com.pilgrimscan.ui.theme.*
 @Composable
 fun ExportReportDialog(
     totalDevices: Int,
-    onExportPdf: () -> Unit,
-    onExportCsv: () -> Unit,
+    onExportPdf: (siteName: String) -> Unit,
+    onExportCsv: (siteName: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var siteNameInput by remember { mutableStateOf("") }
+
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = CardSurface),
             border = BorderStroke(1.dp, CardBorder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
-            ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                 Text(
                     text = stringResource(R.string.export_dialog_tag),
                     color = CyberCyan,
@@ -45,7 +41,7 @@ fun ExportReportDialog(
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = stringResource(R.string.export_dialog_title),
@@ -54,7 +50,7 @@ fun ExportReportDialog(
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
                     text = stringResource(R.string.export_dialog_subtitle, totalDevices),
@@ -62,7 +58,27 @@ fun ExportReportDialog(
                     fontSize = 12.5.sp
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                OutlinedTextField(
+                    value = siteNameInput,
+                    onValueChange = { siteNameInput = it },
+                    label = { Text(stringResource(R.string.export_site_name_label), fontSize = 11.5.sp) },
+                    placeholder = { Text(stringResource(R.string.export_site_name_placeholder), color = TextSecondary, fontSize = 12.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary,
+                        focusedBorderColor = CyberCyan,
+                        unfocusedBorderColor = CardBorder,
+                        focusedContainerColor = InputBackground,
+                        unfocusedContainerColor = InputBackground
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
 
                 ExportFormatTile(
                     title = stringResource(R.string.export_pdf_title),
@@ -70,7 +86,7 @@ fun ExportReportDialog(
                     badgeText = "PDF",
                     accentColor = PilgrimEmerald,
                     iconRes = R.drawable.ic_share,
-                    onClick = onExportPdf
+                    onClick = { onExportPdf(siteNameInput.trim()) }
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -81,21 +97,14 @@ fun ExportReportDialog(
                     badgeText = "CSV",
                     accentColor = CyberCyan,
                     iconRes = R.drawable.ic_share,
-                    onClick = onExportCsv
+                    onClick = { onExportCsv(siteNameInput.trim()) }
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) {
-                        Text(
-                            text = stringResource(R.string.cancel),
-                            color = TextSecondary,
-                            fontSize = 13.5.sp
-                        )
+                        Text(text = stringResource(R.string.cancel), color = TextSecondary, fontSize = 13.5.sp)
                     }
                 }
             }

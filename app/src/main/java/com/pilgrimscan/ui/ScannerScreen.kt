@@ -126,19 +126,23 @@ fun ScannerScreen(
     if (showExportDialog) {
         ExportReportDialog(
             totalDevices = state.filteredDevices.size,
-            onExportPdf = {
+            onExportPdf = { inputSiteName ->
                 showExportDialog = false
                 val report = reportBuilder.build(
                     devices = state.filteredDevices,
-                    subnetCidr = state.localSubnetCidr
+                    subnetCidr = state.localSubnetCidr,
+                    siteName = inputSiteName,
+                    defaultSiteName = stringProvider.defaultSiteName
                 )
                 shareManager.sharePdf(report)
             },
-            onExportCsv = {
+            onExportCsv = { inputSiteName ->
                 showExportDialog = false
                 val report = reportBuilder.build(
                     devices = state.filteredDevices,
-                    subnetCidr = state.localSubnetCidr
+                    subnetCidr = state.localSubnetCidr,
+                    siteName = inputSiteName,
+                    defaultSiteName = stringProvider.defaultSiteName
                 )
                 shareManager.shareCsv(report)
             },
