@@ -3,25 +3,31 @@ package com.pilgrimscan.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
-private val ObsidianColorScheme = darkColorScheme(
-    primary = PilgrimEmerald,
-    secondary = CyberCyan,
-    background = ObsidianBackground,
-    surface = CardSurface,
-    surfaceVariant = CardBorder,
-    error = ErrorCrimson,
-    onPrimary = ObsidianBackground,
-    onSecondary = ObsidianBackground,
-    onBackground = TextPrimary,
-    onSurface = TextPrimary,
-    onSurfaceVariant = TextSecondary
+private val PilgrimDarkColorScheme = darkColorScheme(
+    primary = PilgrimOrange,
+    onPrimary = Color.White,
+    primaryContainer = PilgrimSurface,
+    onPrimaryContainer = PilgrimTextWhite,
+    secondary = PilgrimStatusGreen,
+    onSecondary = Color.Black,
+    background = PilgrimVoidBg,
+    onBackground = PilgrimTextWhite,
+    surface = PilgrimSurface,
+    onSurface = PilgrimTextWhite,
+    surfaceVariant = PilgrimBorder,
+    onSurfaceVariant = PilgrimTextSec,
+    outline = PilgrimBorder,
+    outlineVariant = PilgrimBorderHover,
+    error = PilgrimStatusAlert,
+    onError = Color.White
 )
 
 @Composable
 fun PilgrimScanTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = ObsidianColorScheme,
+        colorScheme = PilgrimDarkColorScheme,
         content = content
     )
 }

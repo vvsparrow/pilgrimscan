@@ -1,5 +1,6 @@
 package com.pilgrimscan.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,8 +33,8 @@ fun ExportFormatTile(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(InputBackground)
-            .border(1.dp, CardBorder, RoundedCornerShape(10.dp))
+            .background(PilgrimInputBg)
+            .border(BorderStroke(1.dp, PilgrimBorder), RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(14.dp)
     ) {
@@ -46,7 +47,7 @@ fun ExportFormatTile(
                     .size(38.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(accentColor.copy(alpha = 0.12f))
-                    .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                    .border(BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)), RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -63,14 +64,14 @@ fun ExportFormatTile(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    color = TextPrimary,
+                    color = PilgrimTextWhite,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = description,
-                    color = TextSecondary,
+                    color = PilgrimTextSec,
                     fontSize = 11.sp,
                     lineHeight = 14.sp
                 )

@@ -27,15 +27,15 @@ fun ExportReportDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = CardSurface),
-            border = BorderStroke(1.dp, CardBorder),
+            colors = CardDefaults.cardColors(containerColor = PilgrimSurface),
+            border = BorderStroke(1.dp, PilgrimBorder),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                 Text(
                     text = stringResource(R.string.export_dialog_tag),
-                    color = CyberCyan,
-                    fontSize = 10.sp,
+                    color = PilgrimOrange,
+                    fontSize = 10.5.sp,
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = 1.sp,
                     fontWeight = FontWeight.Bold
@@ -45,7 +45,7 @@ fun ExportReportDialog(
 
                 Text(
                     text = stringResource(R.string.export_dialog_title),
-                    color = TextPrimary,
+                    color = PilgrimTextWhite,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -54,7 +54,7 @@ fun ExportReportDialog(
 
                 Text(
                     text = stringResource(R.string.export_dialog_subtitle, totalDevices),
-                    color = TextSecondary,
+                    color = PilgrimTextSec,
                     fontSize = 12.5.sp
                 )
 
@@ -64,17 +64,23 @@ fun ExportReportDialog(
                     value = siteNameInput,
                     onValueChange = { siteNameInput = it },
                     label = { Text(stringResource(R.string.export_site_name_label), fontSize = 11.5.sp) },
-                    placeholder = { Text(stringResource(R.string.export_site_name_placeholder), color = TextSecondary, fontSize = 12.sp) },
+                    placeholder = {
+                        Text(
+                            stringResource(R.string.export_site_name_placeholder),
+                            color = PilgrimTextMuted,
+                            fontSize = 12.sp
+                        )
+                    },
                     singleLine = true,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
-                        focusedBorderColor = CyberCyan,
-                        unfocusedBorderColor = CardBorder,
-                        focusedContainerColor = InputBackground,
-                        unfocusedContainerColor = InputBackground
+                        focusedTextColor = PilgrimTextWhite,
+                        unfocusedTextColor = PilgrimTextWhite,
+                        focusedBorderColor = PilgrimBorderHover,
+                        unfocusedBorderColor = PilgrimBorder,
+                        focusedContainerColor = PilgrimInputBg,
+                        unfocusedContainerColor = PilgrimInputBg
                     )
                 )
 
@@ -84,7 +90,7 @@ fun ExportReportDialog(
                     title = stringResource(R.string.export_pdf_title),
                     description = stringResource(R.string.export_pdf_desc),
                     badgeText = "PDF",
-                    accentColor = PilgrimEmerald,
+                    accentColor = PilgrimOrange,
                     iconRes = R.drawable.ic_share,
                     onClick = { onExportPdf(siteNameInput.trim()) }
                 )
@@ -95,7 +101,7 @@ fun ExportReportDialog(
                     title = stringResource(R.string.export_csv_title),
                     description = stringResource(R.string.export_csv_desc),
                     badgeText = "CSV",
-                    accentColor = CyberCyan,
+                    accentColor = PilgrimTextSec,
                     iconRes = R.drawable.ic_share,
                     onClick = { onExportCsv(siteNameInput.trim()) }
                 )
@@ -104,7 +110,11 @@ fun ExportReportDialog(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) {
-                        Text(text = stringResource(R.string.cancel), color = TextSecondary, fontSize = 13.5.sp)
+                        Text(
+                            text = stringResource(R.string.cancel),
+                            color = PilgrimTextSec,
+                            fontSize = 13.5.sp
+                        )
                     }
                 }
             }
