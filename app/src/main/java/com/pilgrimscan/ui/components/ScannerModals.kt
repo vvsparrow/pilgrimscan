@@ -1,6 +1,7 @@
 package com.pilgrimscan.ui.components
 
 import androidx.compose.runtime.Composable
+import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
@@ -12,15 +13,16 @@ fun ScannerModals(
     state: ScannerUiState,
     viewModel: ScannerViewModel,
     credentialVault: CredentialVault,
+    authEvaluator: AuthStatusEvaluator,
     rtspUriResolver: RtspUriResolver,
     showFilterModal: Boolean,
-    onDismissFilterModal: () -> Unit
+    onDismissFilterModal: () -> Unit,
 ) {
     if (showFilterModal) {
         VendorFilterModal(
             selectedVendor = state.selectedVendorFilter,
             onSelectVendor = { viewModel.handleIntent(ScannerUiIntent.FilterByVendor(it)) },
-            onDismiss = onDismissFilterModal
+            onDismiss = onDismissFilterModal,
         )
     }
 
@@ -30,16 +32,23 @@ fun ScannerModals(
             onSave = { u, p, enabled ->
                 viewModel.handleIntent(ScannerUiIntent.SaveSiteMasterProfile(u, p, enabled))
             },
-            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissSiteMasterDialog) }
+            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissSiteMasterDialog) },
         )
     }
 
     state.selectedDeviceForAiming?.let { device ->
-        val creds = credentialVault.getCredentials(device.macAddress, device.ipAddress)
-        val rtspUri = rtspUriResolver.resolveSubStreamUri(device, creds)
         LivePlayerModal(
-            rtspUri = rtspUri,
-            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissAiming) }
+            devices = state.filteredDevices,
+            initialDevice = device,
+            credentialVault = credentialVault,
+            rtspUriResolver = rtspUriResolver,
+            authStatuses = state.authStatuses,
+            authEvaluator = authEvaluator,
+            credentialsRevision = state.credentialsRevision,
+            pauseHudTimer = state.selectedDeviceForAuth != null || state.selectedDeviceForProvision != null,
+            onOpenAuth = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(it)) },
+            onOpenProvision = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForProvision(it)) },
+            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissAiming) },
         )
     }
 
@@ -52,7 +61,16 @@ fun ScannerModals(
             onSave = { u, p, applyToAll ->
                 viewModel.handleIntent(ScannerUiIntent.SaveCredentials(device.macAddress, device.ipAddress, u, p, applyToAll))
             },
-            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissAuth) }
+            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissAuth) },
+        )
+    }
+
+    state.selectedDeviceForProvision?.let { device ->
+        ProvisionDialog(
+            device = device,
+            isProvisioning = state.isProvisioning,
+            onInject = { target -> viewModel.handleIntent(ScannerUiIntent.InjectRtmp(device, target)) },
+            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissProvision) },
         )
     }
 }

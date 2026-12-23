@@ -1,8 +1,13 @@
 package com.pilgrimscan
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import com.pilgrimscan.core.network.NetworkInterfaceResolver
 import com.pilgrimscan.core.network.WifiLockManager
 import com.pilgrimscan.feat.auth.digest.DigestAuthenticator
@@ -17,6 +22,8 @@ import com.pilgrimscan.feat.discovery.onvif.OnvifDiscoveryClient
 import com.pilgrimscan.feat.discovery.sadp.SadpDiscoveryClient
 import com.pilgrimscan.feat.media.snapshot.CoilImageLoaderFactory
 import com.pilgrimscan.feat.media.snapshot.SnapshotEngine
+import com.pilgrimscan.feat.provision.coordinator.ProvisioningCoordinator
+import com.pilgrimscan.feat.provision.haptic.AndroidHapticController
 import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
 import com.pilgrimscan.ui.ScannerScreen
 import com.pilgrimscan.ui.theme.PilgrimScanTheme
@@ -42,6 +49,8 @@ class MainActivity : ComponentActivity() {
     private val snapshotEngine by lazy { SnapshotEngine(okHttpClient) }
     private val credentialVerifier by lazy { NetworkCredentialVerifier(okHttpClient) }
     private val imageLoader by lazy { CoilImageLoaderFactory.create(applicationContext, okHttpClient) }
+    private val hapticController by lazy { AndroidHapticController(applicationContext) }
+    private val provisioningCoordinator by lazy { ProvisioningCoordinator(okHttpClient, hapticController) }
 
     private val coordinator by lazy {
         DiscoveryCoordinator(
@@ -61,11 +70,23 @@ class MainActivity : ComponentActivity() {
             authEvaluator = authEvaluator,
             credentialVerifier = credentialVerifier,
             snapshotEngine = snapshotEngine,
+            provisioningCoordinator = provisioningCoordinator,
         )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        val attrs = window.attributes
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        window.attributes = attrs
         setContent {
             PilgrimScanTheme {
                 ScannerScreen(

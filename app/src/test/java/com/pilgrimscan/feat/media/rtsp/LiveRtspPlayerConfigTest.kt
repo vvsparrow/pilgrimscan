@@ -12,6 +12,7 @@ class LiveRtspPlayerConfigTest {
         assertEquals(200, LiveRtspPlayerManager.MIN_BUFFER_MS)
         assertEquals(500, LiveRtspPlayerManager.MAX_BUFFER_MS)
         assertTrue(LiveRtspPlayerManager.BUFFER_FOR_PLAYBACK_MS <= 200)
+        assertTrue(LiveRtspPlayerManager.DEFAULT_MUTED)
     }
 
     @Test

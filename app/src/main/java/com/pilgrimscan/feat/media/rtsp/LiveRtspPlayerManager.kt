@@ -33,12 +33,20 @@ class LiveRtspPlayerManager(
     private val _lastError = MutableStateFlow<String?>(null)
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
+    private val _isMuted = MutableStateFlow(DEFAULT_MUTED)
+    val isMuted: StateFlow<Boolean> = _isMuted.asStateFlow()
+
+    private val _hasRenderedFrame = MutableStateFlow(false)
+    val hasRenderedFrame: StateFlow<Boolean> = _hasRenderedFrame.asStateFlow()
+
     fun getPlayer(): ExoPlayer = exoPlayer ?: createPlayer().also { exoPlayer = it }
 
     fun play(rtspUri: String) {
         val player = getPlayer()
         _lastError.value = null
+        _hasRenderedFrame.value = false
         _playerState.value = PlayerState.BUFFERING
+        player.volume = if (_isMuted.value) 0f else 1f
 
         val mediaSourceFactory =
             RtspMediaSource
@@ -54,6 +62,15 @@ class LiveRtspPlayerManager(
         player.playWhenReady = true
     }
 
+    fun setMuted(muted: Boolean) {
+        _isMuted.value = muted
+        exoPlayer?.volume = if (muted) 0f else 1f
+    }
+
+    fun toggleMute() {
+        setMuted(!_isMuted.value)
+    }
+
     fun stop() {
         exoPlayer?.stop()
         _playerState.value = PlayerState.IDLE
@@ -63,6 +80,7 @@ class LiveRtspPlayerManager(
         exoPlayer?.release()
         exoPlayer = null
         _playerState.value = PlayerState.IDLE
+        _hasRenderedFrame.value = false
     }
 
     private fun createPlayer(): ExoPlayer {
@@ -81,15 +99,23 @@ class LiveRtspPlayerManager(
             .setLoadControl(loadControl)
             .build()
             .apply {
+                volume = if (_isMuted.value) 0f else 1f
                 addListener(createPlayerListener())
             }
     }
 
     private fun createPlayerListener() =
         object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                _hasRenderedFrame.value = true
+            }
+
             override fun onPlaybackStateChanged(state: Int) {
                 if (_playerState.value == PlayerState.ERROR && state == Player.STATE_IDLE) {
                     return
+                }
+                if (state == Player.STATE_READY) {
+                    _hasRenderedFrame.value = true
                 }
                 _playerState.value =
                     when (state) {
@@ -115,5 +141,6 @@ class LiveRtspPlayerManager(
         const val BUFFER_FOR_PLAYBACK_MS = 100
         const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 200
         const val RTSP_TIMEOUT_MS = 4000L
+        const val DEFAULT_MUTED = true
     }
 }

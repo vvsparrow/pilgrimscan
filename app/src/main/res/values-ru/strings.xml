@@ -1,6 +1,8 @@
 <resources>
-  <string name="app_name">Pilgrim Scan</string>
+  <string name="app_name">Pilgrim</string>
   <string name="scan_title">Pilgrim Scan</string>
+  <string name="brand_primary">Pilgrim</string>
+  <string name="brand_secondary">Scan</string>
   <string name="scan_start">Сканировать</string>
   <string name="scan_stop">Стоп</string>
   <string name="scan_searching">Поиск в локальной подсети…</string>
@@ -9,11 +11,13 @@
   <string name="vendor_filter_title">Вендор</string>
   <string name="device_activated">Активирована</string>
   <string name="device_inactive">Не активна</string>
-  <string name="live_aiming_title">Юстировка</string>
+  <string name="live_title">Live</string>
   <string name="close">Закрыть</string>
   <string name="cancel">Отмена</string>
   <string name="provision_stream">Залить RTMP</string>
   <string name="credentials_title">Учетные данные</string>
+  <string name="action_auth_short">Доступ</string>
+  <string name="action_rtmp_short">RTMP</string>
   <string name="username">Логин</string>
   <string name="password">Пароль</string>
   <string name="save">Сохранить</string>
@@ -30,10 +34,16 @@
   <string name="site_master_description">Применяется для всех камер объекта, если не задан индивидуальный пароль.</string>
   <string name="site_master_enable">Использовать на объекте</string>
   <string name="apply_to_all_cameras">Применить ко всем камерам объекта</string>
-  <string name="player_mode_fit">Вписать 16:9</string>
-  <string name="player_mode_fill">Во весь экран</string>
-  <string name="rtsp_live_stream">Прямой RTSP поток</string>
-  <string name="tap_to_view_stream">Нажмите «Юстировка» для настройки ракурса</string>
+  <string name="player_mode_fit">Вписать</string>
+  <string name="player_mode_fill">Заполнить</string>
+  <string name="player_connecting">Подключение…</string>
+  <string name="player_stream_unavailable">Нет RTSP</string>
+  <string name="player_retry">Повторить</string>
+  <string name="action_camera_options">Опции камеры</string>
+  <string name="action_toggle_reticle">Сетка прицела</string>
+  <string name="action_toggle_audio">Включить или выключить звук</string>
+  <string name="provision_success">RTMP настроен</string>
+  <string name="provision_failed">Ошибка RTMP: %1$s</string>
   <string name="auth_status_authorized">Доступ подтвержден</string>
   <string name="auth_status_saved_unverified">Не проверено</string>
   <string name="auth_status_factory_default">Заводской пароль (Риск)</string>

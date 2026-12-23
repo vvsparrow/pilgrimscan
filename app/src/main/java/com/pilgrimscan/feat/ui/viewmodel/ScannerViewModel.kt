@@ -5,13 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.pilgrimscan.core.network.NetworkInterfaceResolver
 import com.pilgrimscan.core.network.SubnetIpGenerator
 import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
-import com.pilgrimscan.feat.auth.model.CameraCredentials
-import com.pilgrimscan.feat.auth.model.SiteMasterProfile
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.auth.verifier.AuthVerificationStore
 import com.pilgrimscan.feat.auth.verifier.CredentialVerifier
 import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
+import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.media.snapshot.SnapshotEngine
+import com.pilgrimscan.feat.provision.coordinator.ProvisionResult
+import com.pilgrimscan.feat.provision.coordinator.ProvisioningCoordinator
+import com.pilgrimscan.feat.provision.model.RtmpTarget
 import com.pilgrimscan.feat.ui.model.ScannerUiEffect
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
 import com.pilgrimscan.feat.ui.model.ScannerUiState
@@ -31,19 +33,14 @@ class ScannerViewModel(
     private val authEvaluator: AuthStatusEvaluator = AuthStatusEvaluator(credentialVault, verificationStore),
     credentialVerifier: CredentialVerifier? = null,
     snapshotEngine: SnapshotEngine? = null,
+    private val provisioningCoordinator: ProvisioningCoordinator? = null,
 ) : ViewModel() {
     private val inspectionCoordinator =
-        DeviceInspectionCoordinator(
-            vault = credentialVault,
-            verificationStore = verificationStore,
-            authEvaluator = authEvaluator,
-            credentialVerifier = credentialVerifier,
-            snapshotEngine = snapshotEngine,
-        )
+        DeviceInspectionCoordinator(credentialVault, verificationStore, authEvaluator, credentialVerifier, snapshotEngine)
+    private val credentialUpdater = ScannerCredentialUpdater(credentialVault, inspectionCoordinator)
 
     private val _uiState = MutableStateFlow(ScannerUiState(siteMasterProfile = credentialVault.getSiteMasterProfile()))
     val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
-
     private val _uiEffect = Channel<ScannerUiEffect>(Channel.BUFFERED)
     val uiEffect = _uiEffect.receiveAsFlow()
 
@@ -62,6 +59,9 @@ class ScannerViewModel(
             is ScannerUiIntent.DismissAiming -> _uiState.update { it.copy(selectedDeviceForAiming = null) }
             is ScannerUiIntent.SelectDeviceForAuth -> _uiState.update { it.copy(selectedDeviceForAuth = intent.device) }
             is ScannerUiIntent.DismissAuth -> _uiState.update { it.copy(selectedDeviceForAuth = null) }
+            is ScannerUiIntent.SelectDeviceForProvision -> _uiState.update { it.copy(selectedDeviceForProvision = intent.device) }
+            is ScannerUiIntent.DismissProvision -> _uiState.update { it.copy(selectedDeviceForProvision = null, isProvisioning = false) }
+            is ScannerUiIntent.InjectRtmp -> injectRtmp(intent.device, intent.target)
             is ScannerUiIntent.OpenSiteMasterDialog -> _uiState.update { it.copy(isSiteMasterDialogVisible = true) }
             is ScannerUiIntent.DismissSiteMasterDialog -> _uiState.update { it.copy(isSiteMasterDialogVisible = false) }
             is ScannerUiIntent.SaveSiteMasterProfile -> saveSiteMasterProfile(intent.username, intent.pass, intent.isEnabled)
@@ -78,47 +78,49 @@ class ScannerViewModel(
         coordinator.startDiscovery(viewModelScope, targetIps)
     }
 
-    private fun saveCredentials(intent: ScannerUiIntent.SaveCredentials) {
-        credentialVault.setCredentials(intent.mac, intent.host, CameraCredentials(intent.username, intent.pass))
-        if (intent.applyToSiteMaster && intent.pass.isNotBlank()) {
-            val siteProfile = SiteMasterProfile(intent.username, intent.pass, isEnabled = true)
-            credentialVault.setSiteMasterProfile(siteProfile)
-            _uiState.update { it.copy(siteMasterProfile = siteProfile) }
+    private fun injectRtmp(device: DiscoveredDevice, target: RtmpTarget) {
+        val activeProvisioner = provisioningCoordinator ?: return
+        _uiState.update { it.copy(isProvisioning = true) }
+        viewModelScope.launch {
+            when (val result = activeProvisioner.provision(device, target)) {
+                is ProvisionResult.Success -> {
+                    _uiState.update { it.copy(isProvisioning = false, selectedDeviceForProvision = null) }
+                    _uiEffect.send(ScannerUiEffect.ProvisionSucceeded)
+                }
+                is ProvisionResult.Failure -> {
+                    _uiState.update { it.copy(isProvisioning = false) }
+                    _uiEffect.send(ScannerUiEffect.ProvisionFailed(result.errorMessage))
+                }
+            }
         }
+    }
+
+    private fun saveCredentials(intent: ScannerUiIntent.SaveCredentials) {
         _uiState.update { it.copy(selectedDeviceForAuth = null, credentialsRevision = it.credentialsRevision + 1) }
-        inspectionCoordinator.inspectMatching(
+        credentialUpdater.applyDeviceCredentials(
             scope = viewModelScope,
             devices = _uiState.value.devices,
-            mac = intent.mac,
-            host = intent.host,
-            applyToAll = intent.applyToSiteMaster,
+            intent = intent,
+            onSiteMasterEnabled = { profile -> _uiState.update { it.copy(siteMasterProfile = profile) } },
             onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
             onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
         )
         viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 
-    private fun saveSiteMasterProfile(
-        user: String,
-        pass: String,
-        isEnabled: Boolean,
-    ) {
-        val profile = SiteMasterProfile(user, pass, isEnabled)
-        credentialVault.setSiteMasterProfile(profile)
-        _uiState.update {
-            it.copy(
-                siteMasterProfile = profile,
-                isSiteMasterDialogVisible = false,
-                credentialsRevision = it.credentialsRevision + 1,
-            )
-        }
-        inspectionCoordinator.inspectDevices(
+    private fun saveSiteMasterProfile(user: String, pass: String, isEnabled: Boolean) {
+        val profile = credentialUpdater.applySiteMasterProfile(
             scope = viewModelScope,
             devices = _uiState.value.devices,
-            forceReverify = true,
+            username = user,
+            pass = pass,
+            isEnabled = isEnabled,
             onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
             onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
         )
+        _uiState.update {
+            it.copy(siteMasterProfile = profile, isSiteMasterDialogVisible = false, credentialsRevision = it.credentialsRevision + 1)
+        }
         viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 
@@ -127,11 +129,7 @@ class ScannerViewModel(
         val host = subnet?.networkAddress?.hostAddress
         val cidr = if (subnet != null && host != null) "$host/${subnet.prefixLength}" else null
         _uiState.update {
-            it.copy(
-                interfaceName = subnet?.interfaceName,
-                localSubnetCidr = cidr,
-                siteMasterProfile = credentialVault.getSiteMasterProfile(),
-            )
+            it.copy(interfaceName = subnet?.interfaceName, localSubnetCidr = cidr, siteMasterProfile = credentialVault.getSiteMasterProfile())
         }
     }
 
@@ -149,9 +147,7 @@ class ScannerViewModel(
             }
         }
         viewModelScope.launch {
-            coordinator.isScanning.collect { scanning ->
-                _uiState.update { it.copy(isScanning = scanning) }
-            }
+            coordinator.isScanning.collect { scanning -> _uiState.update { it.copy(isScanning = scanning) } }
         }
     }
 

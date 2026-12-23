@@ -30,12 +30,11 @@ import androidx.compose.ui.window.Dialog
 import com.pilgrimscan.R
 import com.pilgrimscan.ui.theme.PilgrimBorder
 import com.pilgrimscan.ui.theme.PilgrimBorderHover
-import com.pilgrimscan.ui.theme.PilgrimInputBg
-import com.pilgrimscan.ui.theme.PilgrimOrange
 import com.pilgrimscan.ui.theme.PilgrimSurface
 import com.pilgrimscan.ui.theme.PilgrimTextMuted
 import com.pilgrimscan.ui.theme.PilgrimTextSec
 import com.pilgrimscan.ui.theme.PilgrimTextWhite
+import com.pilgrimscan.ui.theme.PilgrimVoidBg
 
 @Composable
 fun ExportReportDialog(
@@ -56,7 +55,7 @@ fun ExportReportDialog(
             Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                 Text(
                     text = stringResource(R.string.export_dialog_tag),
-                    color = PilgrimOrange,
+                    color = PilgrimTextSec,
                     fontSize = 10.5.sp,
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = 1.sp,
@@ -68,7 +67,7 @@ fun ExportReportDialog(
                 Text(
                     text = stringResource(R.string.export_dialog_title),
                     color = PilgrimTextWhite,
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                 )
 
@@ -85,7 +84,7 @@ fun ExportReportDialog(
                 OutlinedTextField(
                     value = siteNameInput,
                     onValueChange = { siteNameInput = it },
-                    label = { Text(stringResource(R.string.export_site_name_label), fontSize = 11.5.sp) },
+                    label = { Text(stringResource(R.string.export_site_name_label), fontSize = 11.5.sp, color = PilgrimTextSec) },
                     placeholder = {
                         Text(
                             stringResource(R.string.export_site_name_placeholder),
@@ -94,15 +93,16 @@ fun ExportReportDialog(
                         )
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = PilgrimTextWhite,
                         unfocusedTextColor = PilgrimTextWhite,
                         focusedBorderColor = PilgrimBorderHover,
                         unfocusedBorderColor = PilgrimBorder,
-                        focusedContainerColor = PilgrimInputBg,
-                        unfocusedContainerColor = PilgrimInputBg,
+                        focusedContainerColor = PilgrimVoidBg,
+                        unfocusedContainerColor = PilgrimVoidBg,
+                        cursorColor = PilgrimTextWhite,
                     ),
                 )
 
@@ -112,7 +112,7 @@ fun ExportReportDialog(
                     title = stringResource(R.string.export_pdf_title),
                     description = stringResource(R.string.export_pdf_desc),
                     badgeText = "PDF",
-                    accentColor = PilgrimOrange,
+                    accentColor = PilgrimTextWhite,
                     iconRes = R.drawable.ic_share,
                     onClick = { onExportPdf(siteNameInput.trim()) },
                 )

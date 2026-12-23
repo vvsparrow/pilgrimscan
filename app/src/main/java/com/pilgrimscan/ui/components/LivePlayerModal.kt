@@ -1,177 +1,111 @@
 package com.pilgrimscan.ui.components
 
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import androidx.annotation.OptIn
-import androidx.compose.foundation.BorderStroke
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
-import com.pilgrimscan.R
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
+import com.pilgrimscan.feat.auth.model.CameraAuthStatus
+import com.pilgrimscan.feat.auth.vault.CredentialVault
+import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.media.rtsp.LiveRtspPlayerManager
-import com.pilgrimscan.feat.media.rtsp.PlayerState
-import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.PilgrimStatusAlert
-import com.pilgrimscan.ui.theme.PilgrimSurface
-import com.pilgrimscan.ui.theme.PilgrimTextWhite
-import com.pilgrimscan.ui.theme.PilgrimVoidBg
+import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
+import kotlinx.coroutines.delay
 
-@OptIn(UnstableApi::class)
 @Composable
 fun LivePlayerModal(
-    rtspUri: String,
+    devices: List<DiscoveredDevice>,
+    initialDevice: DiscoveredDevice,
+    credentialVault: CredentialVault,
+    rtspUriResolver: RtspUriResolver,
+    authStatuses: Map<String, CameraAuthStatus>,
+    authEvaluator: AuthStatusEvaluator,
+    credentialsRevision: Long,
+    pauseHudTimer: Boolean,
+    onOpenAuth: (DiscoveredDevice) -> Unit,
+    onOpenProvision: (DiscoveredDevice) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val playerManager = remember { LiveRtspPlayerManager(context) }
-    val playerState by playerManager.playerState.collectAsState()
-    val lastError by playerManager.lastError.collectAsState()
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val pagerDevices = remember(devices, initialDevice) { if (devices.isNotEmpty()) devices else listOf(initialDevice) }
+    val initialPage = remember(initialDevice.macAddress, pagerDevices) { resolvePlayerPageIndex(pagerDevices, initialDevice) }
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { pagerDevices.size })
+    val activeDevice = pagerDevices.getOrNull(pagerState.currentPage) ?: initialDevice
+    val activeAuthStatus = authStatuses[activeDevice.macAddress] ?: authEvaluator.evaluate(activeDevice)
+
+    var isMuted by remember { mutableStateOf(LiveRtspPlayerManager.DEFAULT_MUTED) }
+    var showReticle by remember { mutableStateOf(false) }
     var isFillMode by remember { mutableStateOf(false) }
+    var isMenuOpen by remember { mutableStateOf(false) }
+    var hudVisible by remember { mutableStateOf(true) }
+    var hudResetTick by remember { mutableIntStateOf(0) }
+    var retryTick by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(rtspUri) {
-        playerManager.play(rtspUri)
+    BackHandler(onBack = onDismiss)
+
+    LaunchedEffect(isLandscape, pagerState.currentPage) {
+        hudVisible = true
+        hudResetTick++
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            playerManager.release()
+    LaunchedEffect(isLandscape, hudVisible, hudResetTick, isMenuOpen, pauseHudTimer) {
+        if (isLandscape && hudVisible && !isMenuOpen && !pauseHudTimer) {
+            delay(3000L)
+            hudVisible = false
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(PilgrimVoidBg)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = { isFillMode = !isFillMode },
-                    )
-                },
-        ) {
-            AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        useController = false
-                        player = playerManager.getPlayer()
-                        resizeMode = if (isFillMode) {
-                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        } else {
-                            AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        }
-                        layoutParams = FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                        )
-                    }
-                },
-                update = { playerView ->
-                    playerView.resizeMode = if (isFillMode) {
-                        AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    } else {
-                        AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
+    SystemBarsVisibilityEffect(hideBars = isLandscape)
 
-            OpticalGridOverlay(
-                modifier = Modifier.fillMaxSize(),
-                gridColor = CyberCyan.copy(alpha = 0.45f),
-            )
-
-            if (playerState == PlayerState.BUFFERING) {
-                CircularProgressIndicator(
-                    color = CyberCyan,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
-
-            if (playerState == PlayerState.ERROR && !lastError.isNullOrBlank()) {
-                Text(
-                    text = lastError.orEmpty(),
-                    color = PilgrimStatusAlert,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = 24.dp)
-                        .background(PilgrimSurface.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
-                        .border(BorderStroke(1.dp, PilgrimStatusAlert), RoundedCornerShape(8.dp))
-                        .padding(12.dp),
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedButton(
-                    onClick = { isFillMode = !isFillMode },
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = PilgrimVoidBg.copy(alpha = 0.75f),
-                        contentColor = CyberCyan,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (isFillMode) R.string.player_mode_fit else R.string.player_mode_fill,
-                        ),
-                        fontSize = 13.sp,
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = PilgrimVoidBg.copy(alpha = 0.75f),
-                        contentColor = PilgrimTextWhite,
-                    ),
-                ) {
-                    Text(text = stringResource(R.string.close), fontSize = 13.sp)
-                }
-            }
-        }
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        PlayerViewportScaffold(
+            isLandscape = isLandscape,
+            hudVisible = hudVisible,
+            pagerState = pagerState,
+            pagerDevices = pagerDevices,
+            activeDevice = activeDevice,
+            activeAuthStatus = activeAuthStatus,
+            credentialVault = credentialVault,
+            rtspUriResolver = rtspUriResolver,
+            credentialsRevision = credentialsRevision,
+            retryTick = retryTick,
+            isMuted = isMuted,
+            showReticle = showReticle,
+            isFillMode = isFillMode,
+            isMenuOpen = isMenuOpen,
+            onToggleHud = {
+                hudVisible = !hudVisible
+                if (hudVisible) hudResetTick++
+            },
+            onToggleMute = {
+                isMuted = !isMuted
+                hudResetTick++
+            },
+            onToggleScale = {
+                isFillMode = !isFillMode
+                hudResetTick++
+            },
+            onToggleReticle = {
+                showReticle = !showReticle
+                hudResetTick++
+            },
+            onMenuOpenChange = { isMenuOpen = it },
+            onRetry = { retryTick++ },
+            onOpenAuth = onOpenAuth,
+            onOpenProvision = onOpenProvision,
+            onDismiss = onDismiss,
+        )
     }
 }

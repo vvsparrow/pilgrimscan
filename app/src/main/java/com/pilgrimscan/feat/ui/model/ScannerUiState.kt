@@ -12,6 +12,8 @@ data class ScannerUiState(
     val selectedVendorFilter: CameraVendor? = null,
     val selectedDeviceForAiming: DiscoveredDevice? = null,
     val selectedDeviceForAuth: DiscoveredDevice? = null,
+    val selectedDeviceForProvision: DiscoveredDevice? = null,
+    val isProvisioning: Boolean = false,
     val isSiteMasterDialogVisible: Boolean = false,
     val siteMasterProfile: SiteMasterProfile = SiteMasterProfile(),
     val interfaceName: String? = null,

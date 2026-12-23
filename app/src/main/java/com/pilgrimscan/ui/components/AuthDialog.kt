@@ -1,5 +1,6 @@
 package com.pilgrimscan.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -38,11 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pilgrimscan.R
-import com.pilgrimscan.ui.theme.CyberCyan
 import com.pilgrimscan.ui.theme.PilgrimBorder
 import com.pilgrimscan.ui.theme.PilgrimBorderHover
-import com.pilgrimscan.ui.theme.PilgrimInputBg
-import com.pilgrimscan.ui.theme.PilgrimStatusGreen
 import com.pilgrimscan.ui.theme.PilgrimSurface
 import com.pilgrimscan.ui.theme.PilgrimTextSec
 import com.pilgrimscan.ui.theme.PilgrimTextWhite
@@ -63,21 +62,23 @@ fun AuthDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = PilgrimSurface),
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            border = BorderStroke(1.dp, PilgrimBorder),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text(stringResource(R.string.credentials_title), color = PilgrimTextWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.credentials_title), color = PilgrimTextWhite, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(host, color = CyberCyan, fontSize = 13.sp)
-                Spacer(modifier = Modifier.height(16.dp))
+                Text(host, color = PilgrimTextSec, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace)
+                Spacer(modifier = Modifier.height(14.dp))
 
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text(stringResource(R.string.username)) },
+                    label = { Text(stringResource(R.string.username), color = PilgrimTextSec) },
                     singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = dialogTextFieldColors(),
                 )
@@ -86,22 +87,23 @@ fun AuthDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.password)) },
+                    label = { Text(stringResource(R.string.password), color = PilgrimTextSec) },
                     singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
                     visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                             Icon(
                                 painter = painterResource(if (isPasswordVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
                                 contentDescription = null,
-                                tint = if (isPasswordVisible) PilgrimStatusGreen else PilgrimTextSec,
+                                tint = if (isPasswordVisible) PilgrimTextWhite else PilgrimTextSec,
                             )
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = dialogTextFieldColors(),
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -110,24 +112,35 @@ fun AuthDialog(
                     Checkbox(
                         checked = applyToAll,
                         onCheckedChange = { applyToAll = it },
-                        colors = CheckboxDefaults.colors(checkedColor = PilgrimStatusGreen, checkmarkColor = PilgrimVoidBg),
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = PilgrimBorderHover,
+                            uncheckedColor = PilgrimTextSec,
+                            checkmarkColor = PilgrimTextWhite,
+                        ),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.apply_to_all_cameras), color = PilgrimTextWhite, fontSize = 12.sp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.apply_to_all_cameras), color = PilgrimTextSec, fontSize = 12.5.sp)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    OutlinedButton(onClick = onDismiss, shape = RoundedCornerShape(8.dp)) {
-                        Text(stringResource(R.string.cancel), color = PilgrimTextSec)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).height(42.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        border = BorderStroke(1.dp, PilgrimBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PilgrimTextSec),
+                    ) {
+                        Text(stringResource(R.string.cancel), fontSize = 13.5.sp)
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = { onSave(username.trim(), password, applyToAll) },
-                        colors = ButtonDefaults.buttonColors(containerColor = PilgrimStatusGreen),
-                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.weight(1f).height(42.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        border = BorderStroke(1.dp, PilgrimBorderHover),
+                        colors = ButtonDefaults.buttonColors(containerColor = PilgrimBorder, contentColor = PilgrimTextWhite),
                     ) {
-                        Text(stringResource(R.string.save), fontWeight = FontWeight.Bold, color = PilgrimVoidBg)
+                        Text(stringResource(R.string.save), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -141,6 +154,7 @@ private fun dialogTextFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedTextColor = PilgrimTextWhite,
     focusedBorderColor = PilgrimBorderHover,
     unfocusedBorderColor = PilgrimBorder,
-    focusedContainerColor = PilgrimInputBg,
-    unfocusedContainerColor = PilgrimInputBg,
+    focusedContainerColor = PilgrimVoidBg,
+    unfocusedContainerColor = PilgrimVoidBg,
+    cursorColor = PilgrimTextWhite,
 )

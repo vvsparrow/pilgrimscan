@@ -1,12 +1,10 @@
 package com.pilgrimscan.ui
 
+import android.content.res.Configuration
 import android.widget.Toast
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,26 +13,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
+import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.export.builder.CommissioningReportBuilder
 import com.pilgrimscan.feat.export.provider.ContextReportStringProvider
 import com.pilgrimscan.feat.export.share.ReportShareManager
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
+import com.pilgrimscan.feat.ui.model.ScannerUiEffect
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
 import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
-import com.pilgrimscan.ui.components.HeaderBar
-import com.pilgrimscan.ui.components.NetworkContextStrip
-import com.pilgrimscan.ui.components.ScannerBottomBar
-import com.pilgrimscan.ui.components.ScannerDeviceList
-import com.pilgrimscan.ui.components.ScannerEmptyState
+import com.pilgrimscan.ui.components.CameraActionSheet
+import com.pilgrimscan.ui.components.LandscapeCameraWall
 import com.pilgrimscan.ui.components.ScannerExportHost
 import com.pilgrimscan.ui.components.ScannerModals
-import com.pilgrimscan.ui.components.ScannerSearchBar
+import com.pilgrimscan.ui.components.ScannerPortraitContent
 import com.pilgrimscan.ui.theme.PilgrimVoidBg
 
 @Composable
@@ -46,6 +43,7 @@ fun ScannerScreen(
     rtspUriResolver: RtspUriResolver = RtspUriResolver(),
 ) {
     val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val state by viewModel.uiState.collectAsState()
     val stringProvider = remember(context) { ContextReportStringProvider(context) }
     val reportBuilder = remember(authEvaluator) { CommissioningReportBuilder(authEvaluator) }
@@ -54,110 +52,93 @@ fun ScannerScreen(
     var showFilterModal by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var hasScanned by remember { mutableStateOf(false) }
+    var actionSheetDevice by remember { mutableStateOf<DiscoveredDevice?>(null) }
 
     LaunchedEffect(state.isScanning) {
         if (state.isScanning) hasScanned = true
     }
 
-    Scaffold(
-        containerColor = PilgrimVoidBg,
-        bottomBar = {
-            ScannerBottomBar(
-                isScanning = state.isScanning,
-                onStartScan = { viewModel.handleIntent(ScannerUiIntent.StartScan) },
-                onStopScan = { viewModel.handleIntent(ScannerUiIntent.StopScan) },
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-        ) {
-            HeaderBar(
-                isSiteMasterActive =
-                    state.siteMasterProfile.isEnabled &&
-                        state.siteMasterProfile.password.isNotBlank(),
-                onSiteMasterClick = { viewModel.handleIntent(ScannerUiIntent.OpenSiteMasterDialog) },
-                onExportClick = {
-                    if (state.filteredDevices.isEmpty()) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.export_no_devices),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    } else {
-                        showExportDialog = true
-                    }
-                },
-            )
-
-            NetworkContextStrip(
-                interfaceName = state.interfaceName,
-                cidr = state.localSubnetCidr,
-            )
-
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-            ) {
-                Spacer(modifier = Modifier.height(6.dp))
-
-                ScannerSearchBar(
-                    query = state.searchQuery,
-                    hasActiveFilter = state.selectedVendorFilter != null,
-                    onQueryChange = { viewModel.handleIntent(ScannerUiIntent.UpdateSearchQuery(it)) },
-                    onFilterClick = { showFilterModal = true },
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                if (state.filteredDevices.isEmpty()) {
-                    if (hasScanned) {
-                        ScannerEmptyState(
-                            isScanning = state.isScanning,
-                            cidr = state.localSubnetCidr,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                } else {
-                    ScannerDeviceList(
-                        devices = state.filteredDevices,
-                        credentialsRevision = state.credentialsRevision,
-                        authStatuses = state.authStatuses,
-                        snapshotUrls = state.snapshotUrls,
-                        authEvaluator = authEvaluator,
-                        imageLoader = imageLoader,
-                        onAimingClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(it)) },
-                        onAuthClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(it)) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+    LaunchedEffect(viewModel) {
+        viewModel.uiEffect.collect { effect ->
+            when (effect) {
+                is ScannerUiEffect.ShowToast ->
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                is ScannerUiEffect.ProvisionSucceeded ->
+                    Toast.makeText(context, context.getString(R.string.provision_success), Toast.LENGTH_SHORT).show()
+                is ScannerUiEffect.ProvisionFailed ->
+                    Toast.makeText(context, context.getString(R.string.provision_failed, effect.reason), Toast.LENGTH_LONG).show()
+                is ScannerUiEffect.TriggerHapticFeedback -> Unit
             }
         }
     }
 
-    ScannerExportHost(
-        visible = showExportDialog,
-        devices = state.filteredDevices,
-        subnetCidr = state.localSubnetCidr,
-        reportBuilder = reportBuilder,
-        stringProvider = stringProvider,
-        shareManager = shareManager,
-        onDismiss = { showExportDialog = false },
-    )
+    Box(modifier = Modifier.fillMaxSize().background(PilgrimVoidBg)) {
+        if (isLandscape && state.filteredDevices.isNotEmpty()) {
+            LandscapeCameraWall(
+                devices = state.filteredDevices,
+                credentialsRevision = state.credentialsRevision,
+                authStatuses = state.authStatuses,
+                snapshotUrls = state.snapshotUrls,
+                authEvaluator = authEvaluator,
+                imageLoader = imageLoader,
+                onLiveClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(it)) },
+                onMenuClick = { actionSheetDevice = it },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            ScannerPortraitContent(
+                state = state,
+                hasScanned = hasScanned,
+                authEvaluator = authEvaluator,
+                imageLoader = imageLoader,
+                onToggleScan = {
+                    val intent = if (state.isScanning) ScannerUiIntent.StopScan else ScannerUiIntent.StartScan
+                    viewModel.handleIntent(intent)
+                },
+                onExportClick = {
+                    if (state.filteredDevices.isEmpty()) {
+                        Toast.makeText(context, context.getString(R.string.export_no_devices), Toast.LENGTH_SHORT).show()
+                    } else {
+                        showExportDialog = true
+                    }
+                },
+                onSiteMasterClick = { viewModel.handleIntent(ScannerUiIntent.OpenSiteMasterDialog) },
+                onQueryChange = { viewModel.handleIntent(ScannerUiIntent.UpdateSearchQuery(it)) },
+                onFilterClick = { showFilterModal = true },
+                onLiveClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(it)) },
+                onMenuClick = { actionSheetDevice = it },
+            )
+        }
 
-    ScannerModals(
-        state = state,
-        viewModel = viewModel,
-        credentialVault = credentialVault,
-        rtspUriResolver = rtspUriResolver,
-        showFilterModal = showFilterModal,
-        onDismissFilterModal = { showFilterModal = false },
-    )
+        actionSheetDevice?.let { device ->
+            CameraActionSheet(
+                device = device,
+                authStatus = state.authStatuses[device.macAddress] ?: authEvaluator.evaluate(device),
+                onLiveClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAiming(device)) },
+                onAuthClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForAuth(device)) },
+                onProvisionClick = { viewModel.handleIntent(ScannerUiIntent.SelectDeviceForProvision(device)) },
+                onDismiss = { actionSheetDevice = null },
+            )
+        }
+
+        ScannerExportHost(
+            visible = showExportDialog,
+            devices = state.filteredDevices,
+            subnetCidr = state.localSubnetCidr,
+            reportBuilder = reportBuilder,
+            stringProvider = stringProvider,
+            shareManager = shareManager,
+            onDismiss = { showExportDialog = false },
+        )
+
+        ScannerModals(
+            state = state,
+            viewModel = viewModel,
+            credentialVault = credentialVault,
+            authEvaluator = authEvaluator,
+            rtspUriResolver = rtspUriResolver,
+            showFilterModal = showFilterModal,
+            onDismissFilterModal = { showFilterModal = false },
+        )
+    }
 }

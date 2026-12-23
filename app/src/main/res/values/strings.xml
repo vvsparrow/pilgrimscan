@@ -1,6 +1,8 @@
 <resources>
-  <string name="app_name">Pilgrim Scan</string>
+  <string name="app_name">Pilgrim</string>
   <string name="scan_title">Pilgrim Scan</string>
+  <string name="brand_primary">Pilgrim</string>
+  <string name="brand_secondary">Scan</string>
   <string name="scan_start">Scan</string>
   <string name="scan_stop">Stop</string>
   <string name="scan_searching">Scanning local subnet…</string>
@@ -9,11 +11,13 @@
   <string name="vendor_filter_title">Vendor</string>
   <string name="device_activated">Activated</string>
   <string name="device_inactive">Inactive</string>
-  <string name="live_aiming_title">Live Aiming</string>
+  <string name="live_title">Live</string>
   <string name="close">Close</string>
   <string name="cancel">Cancel</string>
   <string name="provision_stream">Push RTMP</string>
   <string name="credentials_title">Credentials</string>
+  <string name="action_auth_short">Auth</string>
+  <string name="action_rtmp_short">RTMP</string>
   <string name="username">Username</string>
   <string name="password">Password</string>
   <string name="save">Save</string>
@@ -30,10 +34,16 @@
   <string name="site_master_description">Applied across all cameras on site unless custom password is set.</string>
   <string name="site_master_enable">Enable for this site</string>
   <string name="apply_to_all_cameras">Apply to all cameras on site</string>
-  <string name="player_mode_fit">Fit 16:9</string>
-  <string name="player_mode_fill">Fill Screen</string>
-  <string name="rtsp_live_stream">Direct RTSP Stream</string>
-  <string name="tap_to_view_stream">Tap «Aiming» to adjust view</string>
+  <string name="player_mode_fit">Fit</string>
+  <string name="player_mode_fill">Fill</string>
+  <string name="player_connecting">Connecting…</string>
+  <string name="player_stream_unavailable">No RTSP stream</string>
+  <string name="player_retry">Retry</string>
+  <string name="action_camera_options">Camera options</string>
+  <string name="action_toggle_reticle">Aiming grid</string>
+  <string name="action_toggle_audio">Toggle audio</string>
+  <string name="provision_success">RTMP config applied</string>
+  <string name="provision_failed">RTMP error: %1$s</string>
   <string name="auth_status_authorized">Authorized</string>
   <string name="auth_status_saved_unverified">Saved (Unverified)</string>
   <string name="auth_status_factory_default">Default Password (Risk)</string>
