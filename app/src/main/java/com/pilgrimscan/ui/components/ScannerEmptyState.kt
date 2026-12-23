@@ -26,10 +26,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pilgrimscan.R
-import com.pilgrimscan.ui.theme.CardBorder
 import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.TextPrimary
-import com.pilgrimscan.ui.theme.TextSecondary
+import com.pilgrimscan.ui.theme.PilgrimBorder
+import com.pilgrimscan.ui.theme.PilgrimTextSec
+import com.pilgrimscan.ui.theme.PilgrimTextWhite
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.sin
@@ -38,7 +38,7 @@ import kotlin.math.sin
 fun ScannerEmptyState(
     isScanning: Boolean,
     cidr: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val targetSubnet = cidr ?: stringResource(R.string.default_subnet_label)
     val title = if (isScanning) {
@@ -72,43 +72,43 @@ fun ScannerEmptyState(
             .fillMaxSize()
             .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier.size(160.dp),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.size(160.dp)) {
                 val center = Offset(size.width / 2f, size.height / 2f)
                 val maxRadius = size.minDimension / 2f
 
                 drawCircle(
-                    color = CardBorder,
+                    color = PilgrimBorder,
                     radius = maxRadius * 0.35f,
-                    style = Stroke(width = 1.dp.toPx())
+                    style = Stroke(width = 1.dp.toPx()),
                 )
                 drawCircle(
-                    color = CardBorder,
+                    color = PilgrimBorder,
                     radius = maxRadius * 0.7f,
-                    style = Stroke(width = 1.dp.toPx())
+                    style = Stroke(width = 1.dp.toPx()),
                 )
                 drawCircle(
-                    color = CardBorder,
+                    color = PilgrimBorder,
                     radius = maxRadius,
-                    style = Stroke(width = 1.dp.toPx())
+                    style = Stroke(width = 1.dp.toPx()),
                 )
 
                 drawLine(
-                    color = CardBorder.copy(alpha = 0.4f),
+                    color = PilgrimBorder.copy(alpha = 0.4f),
                     start = Offset(center.x - maxRadius, center.y),
                     end = Offset(center.x + maxRadius, center.y),
-                    strokeWidth = 1.dp.toPx()
+                    strokeWidth = 1.dp.toPx(),
                 )
                 drawLine(
-                    color = CardBorder.copy(alpha = 0.4f),
+                    color = PilgrimBorder.copy(alpha = 0.4f),
                     start = Offset(center.x, center.y - maxRadius),
                     end = Offset(center.x, center.y + maxRadius),
-                    strokeWidth = 1.dp.toPx()
+                    strokeWidth = 1.dp.toPx(),
                 )
 
                 if (isScanning) {
@@ -118,7 +118,7 @@ fun ScannerEmptyState(
                     drawCircle(
                         color = CyberCyan.copy(alpha = alpha1),
                         radius = radius1,
-                        style = Stroke(width = 2.5.dp.toPx())
+                        style = Stroke(width = 2.5.dp.toPx()),
                     )
 
                     val p2 = (progress + 0.5f) % 1f
@@ -127,23 +127,23 @@ fun ScannerEmptyState(
                     drawCircle(
                         color = CyberCyan.copy(alpha = alpha2),
                         radius = radius2,
-                        style = Stroke(width = 2.5.dp.toPx())
+                        style = Stroke(width = 2.5.dp.toPx()),
                     )
 
                     val pulseFactor = ((sin(progress * 2.0 * Math.PI) + 1.0) / 2.0).toFloat()
                     val centerRadius = (5.dp + 2.5.dp * pulseFactor).toPx()
                     drawCircle(
                         color = CyberCyan.copy(alpha = 0.25f * pulseFactor),
-                        radius = centerRadius * 2.2f
+                        radius = centerRadius * 2.2f,
                     )
                     drawCircle(
                         color = CyberCyan,
-                        radius = centerRadius
+                        radius = centerRadius,
                     )
                 } else {
                     drawCircle(
-                        color = TextSecondary.copy(alpha = 0.5f),
-                        radius = 5.dp.toPx()
+                        color = PilgrimTextSec.copy(alpha = 0.5f),
+                        radius = 5.dp.toPx(),
                     )
                 }
             }
@@ -153,19 +153,19 @@ fun ScannerEmptyState(
 
         Text(
             text = title,
-            color = TextPrimary,
+            color = PilgrimTextWhite,
             fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = subtitle,
-            color = TextSecondary,
+            color = PilgrimTextSec,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
-            lineHeight = 18.sp
+            lineHeight = 18.sp,
         )
     }
 }

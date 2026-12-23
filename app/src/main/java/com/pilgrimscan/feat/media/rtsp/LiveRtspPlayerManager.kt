@@ -38,6 +38,7 @@ class LiveRtspPlayerManager(
     fun play(rtspUri: String) {
         val player = getPlayer()
         _lastError.value = null
+        _playerState.value = PlayerState.BUFFERING
 
         val mediaSourceFactory =
             RtspMediaSource
@@ -87,6 +88,9 @@ class LiveRtspPlayerManager(
     private fun createPlayerListener() =
         object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
+                if (_playerState.value == PlayerState.ERROR && state == Player.STATE_IDLE) {
+                    return
+                }
                 _playerState.value =
                     when (state) {
                         Player.STATE_IDLE -> PlayerState.IDLE
@@ -98,7 +102,9 @@ class LiveRtspPlayerManager(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                _lastError.value = error.message ?: "Unknown RTSP error"
+                val causeName = error.cause?.javaClass?.simpleName ?: ""
+                val causeMsg = error.cause?.message ?: error.message ?: "Unknown RTSP error"
+                _lastError.value = "${error.errorCodeName} [$causeName]: $causeMsg"
                 _playerState.value = PlayerState.ERROR
             }
         }

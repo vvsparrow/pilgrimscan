@@ -23,45 +23,45 @@ import androidx.compose.ui.unit.sp
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.ObsidianBackground
-import com.pilgrimscan.ui.theme.TextPrimary
-import com.pilgrimscan.ui.theme.TextSecondary
+import com.pilgrimscan.ui.theme.PilgrimTextSec
+import com.pilgrimscan.ui.theme.PilgrimTextWhite
+import com.pilgrimscan.ui.theme.PilgrimVoidBg
 
 @Composable
 fun CameraSnapshotPlaceholder(
     device: DiscoveredDevice,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianBackground),
-        contentAlignment = Alignment.Center
+            .background(PilgrimVoidBg),
+        contentAlignment = Alignment.Center,
     ) {
         ReticleOverlay(
             modifier = Modifier.fillMaxSize(),
-            color = CyberCyan.copy(alpha = 0.20f)
+            color = CyberCyan.copy(alpha = 0.20f),
         )
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = device.vendor.displayName,
-                color = TextPrimary,
+                color = PilgrimTextWhite,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.rtsp_live_stream),
                 color = CyberCyan,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.tap_to_view_stream),
-                color = TextSecondary,
-                fontSize = 11.sp
+                color = PilgrimTextSec,
+                fontSize = 11.sp,
             )
         }
     }
@@ -70,7 +70,7 @@ fun CameraSnapshotPlaceholder(
 @Composable
 fun ReticleOverlay(
     modifier: Modifier = Modifier,
-    color: Color = CyberCyan
+    color: Color = CyberCyan,
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
@@ -94,14 +94,14 @@ fun ReticleOverlay(
 fun formatMacAddress(mac: String) = buildAnnotatedString {
     val highlightLength = if (mac.contains(":") && mac.length >= 5) 5 else 4
     if (mac.length >= highlightLength) {
-        withStyle(SpanStyle(color = TextSecondary)) {
+        withStyle(SpanStyle(color = PilgrimTextSec)) {
             append(mac.dropLast(highlightLength))
         }
         withStyle(SpanStyle(color = CyberCyan, fontWeight = FontWeight.Bold)) {
             append(mac.takeLast(highlightLength))
         }
     } else {
-        withStyle(SpanStyle(color = TextSecondary)) {
+        withStyle(SpanStyle(color = PilgrimTextSec)) {
             append(mac)
         }
     }

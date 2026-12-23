@@ -14,16 +14,7 @@ val PilgrimTextMuted = Color(0xFF71717A)
 val PilgrimOrange = Color(0xFFFF5500)
 val PilgrimOrangeHover = Color(0xFFFF661A)
 val PilgrimStatusGreen = Color(0xFF00E676)
+val PilgrimStatusWarning = Color(0xFFF59E0B)
 val PilgrimStatusAlert = Color(0xFFFF5252)
 val PilgrimInputBg = Color(0x0DFFFFFF)
-
-val ObsidianBackground = PilgrimVoidBg
-val CardSurface = PilgrimSurface
-val CardBorder = PilgrimBorder
-val PilgrimEmerald = PilgrimStatusGreen
 val CyberCyan = Color(0xFF06B6D4)
-val WarningAmber = Color(0xFFF59E0B)
-val ErrorCrimson = PilgrimStatusAlert
-val TextPrimary = PilgrimTextWhite
-val TextSecondary = PilgrimTextSec
-val InputBackground = PilgrimInputBg

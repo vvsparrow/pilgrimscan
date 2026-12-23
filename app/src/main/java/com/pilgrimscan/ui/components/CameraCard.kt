@@ -36,14 +36,14 @@ import coil3.compose.AsyncImage
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
-import com.pilgrimscan.ui.theme.CardBorder
-import com.pilgrimscan.ui.theme.CardSurface
 import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.ErrorCrimson
-import com.pilgrimscan.ui.theme.ObsidianBackground
-import com.pilgrimscan.ui.theme.PilgrimEmerald
-import com.pilgrimscan.ui.theme.TextPrimary
-import com.pilgrimscan.ui.theme.WarningAmber
+import com.pilgrimscan.ui.theme.PilgrimBorder
+import com.pilgrimscan.ui.theme.PilgrimStatusAlert
+import com.pilgrimscan.ui.theme.PilgrimStatusGreen
+import com.pilgrimscan.ui.theme.PilgrimStatusWarning
+import com.pilgrimscan.ui.theme.PilgrimSurface
+import com.pilgrimscan.ui.theme.PilgrimTextWhite
+import com.pilgrimscan.ui.theme.PilgrimVoidBg
 
 @Composable
 fun CameraCard(
@@ -52,13 +52,13 @@ fun CameraCard(
     snapshotUrl: String?,
     onAimingClick: () -> Unit,
     onAuthClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurface),
-        border = BorderStroke(1.dp, CardBorder)
+        colors = CardDefaults.cardColors(containerColor = PilgrimSurface),
+        border = BorderStroke(1.dp, PilgrimBorder),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Box(
@@ -66,30 +66,30 @@ fun CameraCard(
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(ObsidianBackground),
-                contentAlignment = Alignment.Center
+                    .background(PilgrimVoidBg),
+                contentAlignment = Alignment.Center,
             ) {
                 if (!snapshotUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = snapshotUrl,
                         contentDescription = device.model,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
+                        modifier = Modifier.matchParentSize(),
                     )
                 } else {
                     CameraSnapshotPlaceholder(
                         device = device,
-                        modifier = Modifier.matchParentSize()
+                        modifier = Modifier.matchParentSize(),
                     )
                 }
 
                 val (statusText, statusColor) = when (authStatus) {
                     CameraAuthStatus.AUTHORIZED ->
-                        stringResource(R.string.auth_status_authorized) to PilgrimEmerald
+                        stringResource(R.string.auth_status_authorized) to PilgrimStatusGreen
                     CameraAuthStatus.FACTORY_DEFAULT ->
-                        stringResource(R.string.auth_status_factory_default) to WarningAmber
+                        stringResource(R.string.auth_status_factory_default) to PilgrimStatusWarning
                     CameraAuthStatus.UNAUTHORIZED ->
-                        stringResource(R.string.auth_status_unauthorized) to ErrorCrimson
+                        stringResource(R.string.auth_status_unauthorized) to PilgrimStatusAlert
                     CameraAuthStatus.CHECKING ->
                         stringResource(R.string.auth_status_checking) to CyberCyan
                 }
@@ -102,19 +102,19 @@ fun CameraCard(
                         .background(statusColor.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
                         .border(1.dp, statusColor.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
                         .clickable(onClick = onAuthClick)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Box(
                         modifier = Modifier
                             .size(6.dp)
-                            .background(statusColor, CircleShape)
+                            .background(statusColor, CircleShape),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = statusText,
                         color = statusColor,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -124,19 +124,19 @@ fun CameraCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = device.model.ifBlank { device.vendor.displayName },
-                    color = TextPrimary,
+                    color = PilgrimTextWhite,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = "${device.ipAddress}:${device.httpPort}",
                     color = CyberCyan,
                     fontSize = 14.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = FontFamily.Monospace,
                 )
             }
 
@@ -145,20 +145,20 @@ fun CameraCard(
             Text(
                 text = formatMacAddress(device.macAddress),
                 fontSize = 13.sp,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.End,
             ) {
                 OutlinedButton(
                     onClick = onAuthClick,
                     modifier = Modifier.height(48.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                    border = BorderStroke(1.dp, CardBorder)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = PilgrimTextWhite),
+                    border = BorderStroke(1.dp, PilgrimBorder),
                 ) {
                     Text(text = stringResource(R.string.credentials_title), fontSize = 13.sp)
                 }
@@ -169,7 +169,7 @@ fun CameraCard(
                     onClick = onAimingClick,
                     modifier = Modifier.height(48.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberCyan),
-                    border = BorderStroke(1.dp, CyberCyan)
+                    border = BorderStroke(1.dp, CyberCyan),
                 ) {
                     Text(text = stringResource(R.string.live_aiming_title), fontSize = 13.sp)
                 }

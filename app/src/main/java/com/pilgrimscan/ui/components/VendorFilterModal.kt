@@ -24,17 +24,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.discovery.model.CameraVendor
-import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.InputBackground
-import com.pilgrimscan.ui.theme.TextPrimary
-import com.pilgrimscan.ui.theme.TextSecondary
+import com.pilgrimscan.ui.theme.PilgrimStatusGreen
+import com.pilgrimscan.ui.theme.PilgrimSurface
+import com.pilgrimscan.ui.theme.PilgrimTextSec
+import com.pilgrimscan.ui.theme.PilgrimTextWhite
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VendorFilterModal(
     selectedVendor: CameraVendor?,
     onSelectVendor: (CameraVendor?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
     val options = listOf(
@@ -42,26 +42,26 @@ fun VendorFilterModal(
         CameraVendor.HIKVISION to "Hikvision / HiWatch / EZVIZ",
         CameraVendor.DAHUA to "Dahua / Imou",
         CameraVendor.UNIVIEW to "Uniview (UNV)",
-        CameraVendor.ONVIF_GENERIC to "ONVIF Generic"
+        CameraVendor.ONVIF_GENERIC to "ONVIF Generic",
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = InputBackground,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        containerColor = PilgrimSurface,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp)
+                .padding(bottom = 32.dp),
         ) {
             Text(
                 text = stringResource(R.string.vendor_filter_title),
-                color = TextPrimary,
+                color = PilgrimTextWhite,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.height(12.dp))
             options.forEach { (vendor, label) ->
@@ -75,13 +75,13 @@ fun VendorFilterModal(
                         }
                         .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
                         text = label,
-                        color = if (isSelected) CyberCyan else TextPrimary,
+                        color = if (isSelected) PilgrimStatusGreen else PilgrimTextWhite,
                         fontSize = 15.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     )
                     RadioButton(
                         selected = isSelected,
@@ -90,9 +90,9 @@ fun VendorFilterModal(
                             onDismiss()
                         },
                         colors = RadioButtonDefaults.colors(
-                            selectedColor = CyberCyan,
-                            unselectedColor = TextSecondary
-                        )
+                            selectedColor = PilgrimStatusGreen,
+                            unselectedColor = PilgrimTextSec,
+                        ),
                     )
                 }
             }

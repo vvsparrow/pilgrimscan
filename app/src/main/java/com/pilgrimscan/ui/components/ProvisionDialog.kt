@@ -39,20 +39,21 @@ import com.pilgrimscan.feat.provision.model.RtmpTarget
 import com.pilgrimscan.feat.provision.parser.RtmpUrlParser
 import com.pilgrimscan.feat.provision.preset.PresetType
 import com.pilgrimscan.feat.provision.preset.StreamPreset
-import com.pilgrimscan.ui.theme.CardBorder
-import com.pilgrimscan.ui.theme.CardSurface
 import com.pilgrimscan.ui.theme.CyberCyan
-import com.pilgrimscan.ui.theme.InputBackground
-import com.pilgrimscan.ui.theme.PilgrimEmerald
-import com.pilgrimscan.ui.theme.TextPrimary
-import com.pilgrimscan.ui.theme.TextSecondary
+import com.pilgrimscan.ui.theme.PilgrimBorder
+import com.pilgrimscan.ui.theme.PilgrimBorderHover
+import com.pilgrimscan.ui.theme.PilgrimInputBg
+import com.pilgrimscan.ui.theme.PilgrimStatusGreen
+import com.pilgrimscan.ui.theme.PilgrimSurface
+import com.pilgrimscan.ui.theme.PilgrimTextSec
+import com.pilgrimscan.ui.theme.PilgrimTextWhite
 
 @Composable
 fun ProvisionDialog(
     device: DiscoveredDevice,
     isProvisioning: Boolean,
     onInject: (target: RtmpTarget) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     var selectedPreset by remember { mutableStateOf(PresetType.PILGRIM_CLOUD) }
     var streamKey by remember { mutableStateOf("") }
@@ -61,14 +62,14 @@ fun ProvisionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = CardSurface)
+            colors = CardDefaults.cardColors(containerColor = PilgrimSurface),
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text = stringResource(R.string.provision_stream),
-                    color = TextPrimary,
+                    color = PilgrimTextWhite,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -76,7 +77,7 @@ fun ProvisionDialog(
                 Text(
                     text = "${device.vendor.displayName} - ${device.ipAddress}",
                     color = CyberCyan,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -88,11 +89,11 @@ fun ProvisionDialog(
                             onClick = { selectedPreset = preset.type },
                             label = { Text(preset.type.displayName, fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = CyberCyan.copy(alpha = 0.2f),
-                                selectedLabelColor = CyberCyan,
-                                containerColor = InputBackground,
-                                labelColor = TextSecondary
-                            )
+                                selectedContainerColor = PilgrimStatusGreen.copy(alpha = 0.2f),
+                                selectedLabelColor = PilgrimStatusGreen,
+                                containerColor = PilgrimInputBg,
+                                labelColor = PilgrimTextSec,
+                            ),
                         )
                     }
                 }
@@ -106,7 +107,7 @@ fun ProvisionDialog(
                         label = { Text(stringResource(R.string.custom_rtmp_url)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = textFieldColors()
+                        colors = textFieldColors(),
                     )
                 } else {
                     OutlinedTextField(
@@ -115,7 +116,7 @@ fun ProvisionDialog(
                         label = { Text(stringResource(R.string.stream_key)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = textFieldColors()
+                        colors = textFieldColors(),
                     )
                 }
 
@@ -124,7 +125,7 @@ fun ProvisionDialog(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        modifier = Modifier.weight(1f).height(48.dp)
+                        modifier = Modifier.weight(1f).height(48.dp),
                     ) {
                         Text(stringResource(R.string.close))
                     }
@@ -145,12 +146,17 @@ fun ProvisionDialog(
                         },
                         enabled = !isProvisioning,
                         modifier = Modifier.weight(1f).height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PilgrimEmerald)
+                        colors = ButtonDefaults.buttonColors(containerColor = PilgrimStatusGreen),
                     ) {
                         if (isProvisioning) {
-                            CircularProgressIndicator(color = CardSurface, strokeWidth = 2.dp)
+                            CircularProgressIndicator(color = PilgrimSurface, strokeWidth = 2.dp)
                         } else {
-                            Text(stringResource(R.string.provision_stream), color = CardSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(
+                                text = stringResource(R.string.provision_stream),
+                                color = PilgrimSurface,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                            )
                         }
                     }
                 }
@@ -161,10 +167,10 @@ fun ProvisionDialog(
 
 @Composable
 private fun textFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = TextPrimary,
-    unfocusedTextColor = TextPrimary,
-    focusedBorderColor = CyberCyan,
-    unfocusedBorderColor = CardBorder,
-    focusedContainerColor = InputBackground,
-    unfocusedContainerColor = InputBackground
+    focusedTextColor = PilgrimTextWhite,
+    unfocusedTextColor = PilgrimTextWhite,
+    focusedBorderColor = PilgrimBorderHover,
+    unfocusedBorderColor = PilgrimBorder,
+    focusedContainerColor = PilgrimInputBg,
+    unfocusedContainerColor = PilgrimInputBg,
 )

@@ -1,10 +1,12 @@
 -keepattributes *Annotation*, InnerClasses, EnclosingMethod, Signature
 
--keepclassmembers class * {
-    *** Companion;
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> {
+    static <1>$Companion Companion;
 }
 
--keepclasseswithmembers class * {
+-if @kotlinx.serialization.Serializable class **$Companion
+-keepclassmembers class <1>$Companion {
     kotlinx.serialization.KSerializer serializer(...);
 }
 
@@ -12,20 +14,14 @@
     @kotlinx.serialization.Serializable class *;
 }
 
--keep class androidx.media3.exoplayer.rtsp.** { *; }
--keep class androidx.media3.exoplayer.** { *; }
--keep class androidx.media3.common.** { *; }
--keep class androidx.media3.ui.** { *; }
--dontwarn androidx.media3.**
+-keepclassmembers class * {
+    @kotlinx.serialization.Serializable <fields>;
+}
 
+-dontwarn androidx.media3.**
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn coil3.**
-
--keep class com.pilgrimscan.feat.discovery.model.** { *; }
--keep class com.pilgrimscan.feat.provision.model.** { *; }
--keep class com.pilgrimscan.feat.cloud.model.** { *; }
--keep class ru.pilgrimcloud.scan.discovery.** { *; }
 
 -assumenosideeffects class android.util.Log {
     public static boolean isLoggable(java.lang.String, int);
