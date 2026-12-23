@@ -19,6 +19,8 @@ import coil3.ImageLoader
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
+import com.pilgrimscan.feat.cloud.qr.GmsQrScannerClient
+import com.pilgrimscan.feat.cloud.qr.QrScannerClient
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.export.builder.CommissioningReportBuilder
 import com.pilgrimscan.feat.export.provider.ContextReportStringProvider
@@ -41,8 +43,10 @@ fun ScannerScreen(
     authEvaluator: AuthStatusEvaluator,
     imageLoader: ImageLoader,
     rtspUriResolver: RtspUriResolver = RtspUriResolver(),
+    qrScannerClient: QrScannerClient? = null,
 ) {
     val context = LocalContext.current
+    val activeQrScanner = qrScannerClient ?: remember(context) { GmsQrScannerClient(context) }
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val state by viewModel.uiState.collectAsState()
     val stringProvider = remember(context) { ContextReportStringProvider(context) }
@@ -95,6 +99,7 @@ fun ScannerScreen(
                     val intent = if (state.isScanning) ScannerUiIntent.StopScan else ScannerUiIntent.StartScan
                     viewModel.handleIntent(intent)
                 },
+                onBatchCloudClick = { viewModel.handleIntent(ScannerUiIntent.OpenBatchWizard) },
                 onExportClick = {
                     if (state.filteredDevices.isEmpty()) {
                         Toast.makeText(context, context.getString(R.string.export_no_devices), Toast.LENGTH_SHORT).show()
@@ -136,6 +141,8 @@ fun ScannerScreen(
             viewModel = viewModel,
             credentialVault = credentialVault,
             authEvaluator = authEvaluator,
+            imageLoader = imageLoader,
+            qrScannerClient = activeQrScanner,
             rtspUriResolver = rtspUriResolver,
             showFilterModal = showFilterModal,
             onDismissFilterModal = { showFilterModal = false },

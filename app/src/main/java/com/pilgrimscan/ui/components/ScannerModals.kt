@@ -1,9 +1,12 @@
 package com.pilgrimscan.ui.components
 
 import androidx.compose.runtime.Composable
+import coil3.ImageLoader
 import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
+import com.pilgrimscan.feat.cloud.qr.QrScannerClient
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
+import com.pilgrimscan.feat.ui.model.CloudAuthUiStep
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
 import com.pilgrimscan.feat.ui.model.ScannerUiState
 import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
@@ -14,6 +17,8 @@ fun ScannerModals(
     viewModel: ScannerViewModel,
     credentialVault: CredentialVault,
     authEvaluator: AuthStatusEvaluator,
+    imageLoader: ImageLoader,
+    qrScannerClient: QrScannerClient,
     rtspUriResolver: RtspUriResolver,
     showFilterModal: Boolean,
     onDismissFilterModal: () -> Unit,
@@ -33,6 +38,40 @@ fun ScannerModals(
                 viewModel.handleIntent(ScannerUiIntent.SaveSiteMasterProfile(u, p, enabled))
             },
             onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissSiteMasterDialog) },
+        )
+    }
+
+    if (state.isBatchWizardVisible) {
+        BatchWizardModal(
+            state = state,
+            imageLoader = imageLoader,
+            qrScannerClient = qrScannerClient,
+            onOpenAuth = { viewModel.handleIntent(ScannerUiIntent.OpenCloudAuth) },
+            onLogout = { viewModel.handleIntent(ScannerUiIntent.LogoutCloud) },
+            onClaimTokenChange = { viewModel.handleIntent(ScannerUiIntent.UpdateClaimToken(it)) },
+            onSelectTab = { viewModel.handleIntent(ScannerUiIntent.SelectBatchTab(it)) },
+            onNameChange = { mac, name -> viewModel.handleIntent(ScannerUiIntent.UpdateBatchDeviceName(mac, name)) },
+            onLoadSlots = { viewModel.handleIntent(ScannerUiIntent.LoadPendingCloudSlots) },
+            onAutoMatch = { viewModel.handleIntent(ScannerUiIntent.AutoMatchCloudSlots) },
+            onAssignSlot = { mac, slot -> viewModel.handleIntent(ScannerUiIntent.AssignCloudSlot(mac, slot)) },
+            onUnassignSlot = { mac -> viewModel.handleIntent(ScannerUiIntent.UnassignCloudSlot(mac)) },
+            onStartAutoSync = { viewModel.handleIntent(ScannerUiIntent.StartAutoSyncBatch) },
+            onStartMapped = { viewModel.handleIntent(ScannerUiIntent.StartMappedBatch) },
+            onRetryFailed = { viewModel.handleIntent(ScannerUiIntent.RetryFailedBatch) },
+            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissBatchWizard) },
+        )
+    }
+
+    if (state.cloudAuthStep != CloudAuthUiStep.IDLE) {
+        CloudAuthDialog(
+            step = state.cloudAuthStep,
+            mfaChannel = state.cloudMfaChannel,
+            errorMessage = state.cloudAuthError,
+            isLoading = state.isCloudAuthLoading,
+            onLoginSubmit = { email, pass -> viewModel.handleIntent(ScannerUiIntent.SubmitCloudLogin(email, pass)) },
+            onMfaSubmit = { code -> viewModel.handleIntent(ScannerUiIntent.SubmitCloudMfa(code)) },
+            onPollMfa = { viewModel.handleIntent(ScannerUiIntent.PollCloudMfa) },
+            onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissCloudAuth) },
         )
     }
 
@@ -69,7 +108,11 @@ fun ScannerModals(
         ProvisionDialog(
             device = device,
             isProvisioning = state.isProvisioning,
+            isCloudReady = state.isCloudAuthenticated || !state.claimToken.isNullOrBlank(),
+            qrScannerClient = qrScannerClient,
             onInject = { target -> viewModel.handleIntent(ScannerUiIntent.InjectRtmp(device, target)) },
+            onOneTapCloud = { customName -> viewModel.handleIntent(ScannerUiIntent.OneTapCloudProvision(device, customName)) },
+            onClaimTokenScanned = { token -> viewModel.handleIntent(ScannerUiIntent.UpdateClaimToken(token)) },
             onDismiss = { viewModel.handleIntent(ScannerUiIntent.DismissProvision) },
         )
     }

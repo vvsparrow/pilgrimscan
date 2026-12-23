@@ -19,6 +19,7 @@ fun ScannerPortraitContent(
     authEvaluator: AuthStatusEvaluator,
     imageLoader: ImageLoader,
     onToggleScan: () -> Unit,
+    onBatchCloudClick: () -> Unit,
     onExportClick: () -> Unit,
     onSiteMasterClick: () -> Unit,
     onQueryChange: (String) -> Unit,
@@ -32,7 +33,9 @@ fun ScannerPortraitContent(
             isSiteMasterActive =
                 state.siteMasterProfile.isEnabled &&
                     state.siteMasterProfile.password.isNotBlank(),
+            isCloudActive = state.isCloudAuthenticated || !state.claimToken.isNullOrBlank(),
             onToggleScan = onToggleScan,
+            onBatchCloudClick = onBatchCloudClick,
             onExportClick = onExportClick,
             onSiteMasterClick = onSiteMasterClick,
         )

@@ -1,5 +1,6 @@
 package com.pilgrimscan.feat.provision.coordinator
 
+import com.pilgrimscan.feat.discovery.model.CameraVendor
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.provision.formatter.ProvisionFormatterFactory
 import com.pilgrimscan.feat.provision.haptic.HapticController
@@ -19,57 +20,50 @@ class ProvisioningCoordinator(
     suspend fun provision(
         device: DiscoveredDevice,
         target: RtmpTarget,
+        triggerHaptic: Boolean = true,
     ): ProvisionResult =
         withContext(Dispatchers.IO) {
+            if (!supportsNativeRtmp(device.vendor)) {
+                if (triggerHaptic) hapticController.vibrateError()
+                return@withContext ProvisionResult.Failure("Native RTMP not supported for ${device.vendor.displayName}")
+            }
+
             val formatter = ProvisionFormatterFactory.getFormatter(device.vendor)
             val payload = formatter.format(target)
             val targetUrl = "http://${device.ipAddress}:${device.httpPort}${payload.endpointPath}"
-
             val requestBuilder = Request.Builder().url(targetUrl)
 
             when (payload.httpMethod.uppercase()) {
                 "PUT" -> {
                     val mediaType = payload.contentType?.toMediaTypeOrNull()
-                    val body = (payload.body ?: "").toRequestBody(mediaType)
-                    requestBuilder.put(body)
+                    requestBuilder.put((payload.body ?: "").toRequestBody(mediaType))
                 }
-
                 "POST" -> {
                     val mediaType = payload.contentType?.toMediaTypeOrNull()
-                    val body = (payload.body ?: "").toRequestBody(mediaType)
-                    requestBuilder.post(body)
+                    requestBuilder.post((payload.body ?: "").toRequestBody(mediaType))
                 }
-
-                "GET" -> {
-                    requestBuilder.get()
-                }
-
-                else -> {
-                    requestBuilder.get()
-                }
+                else -> requestBuilder.get()
             }
 
             try {
-                val response = callFactory.newCall(requestBuilder.build()).execute()
-                response.use { resp ->
+                callFactory.newCall(requestBuilder.build()).execute().use { resp ->
                     val code = resp.code
                     val responseBody = resp.body?.string().orEmpty()
-
                     if (resp.isSuccessful) {
                         if (isVendorErrorBody(responseBody)) {
-                            hapticController.vibrateError()
+                            if (triggerHaptic) hapticController.vibrateError()
                             ProvisionResult.Failure("Vendor rejected config: $responseBody", code)
                         } else {
-                            hapticController.vibrateSuccess()
+                            if (triggerHaptic) hapticController.vibrateSuccess()
                             ProvisionResult.Success(code, responseBody)
                         }
                     } else {
-                        hapticController.vibrateError()
+                        if (triggerHaptic) hapticController.vibrateError()
                         ProvisionResult.Failure("HTTP $code: ${resp.message}", code)
                     }
                 }
             } catch (e: IOException) {
-                hapticController.vibrateError()
+                if (triggerHaptic) hapticController.vibrateError()
                 ProvisionResult.Failure(e.message ?: "Network error")
             }
         }
@@ -77,5 +71,12 @@ class ProvisioningCoordinator(
     private fun isVendorErrorBody(body: String): Boolean {
         val lower = body.lowercase()
         return lower.contains("error") || lower.contains("fail") || lower.contains("bad request")
+    }
+
+    companion object {
+        fun supportsNativeRtmp(vendor: CameraVendor): Boolean =
+            vendor == CameraVendor.HIKVISION ||
+                vendor == CameraVendor.DAHUA ||
+                vendor == CameraVendor.UNIVIEW
     }
 }

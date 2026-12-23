@@ -8,11 +8,16 @@ import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.auth.verifier.AuthVerificationStore
 import com.pilgrimscan.feat.auth.verifier.CredentialVerifier
+import com.pilgrimscan.feat.cloud.batch.BatchOnboardingCoordinator
+import com.pilgrimscan.feat.cloud.bridge.CloudProvisioningBridge
+import com.pilgrimscan.feat.cloud.client.PilgrimApiClient
+import com.pilgrimscan.feat.cloud.storage.TokenStorage
 import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.media.snapshot.SnapshotEngine
 import com.pilgrimscan.feat.provision.coordinator.ProvisionResult
 import com.pilgrimscan.feat.provision.coordinator.ProvisioningCoordinator
+import com.pilgrimscan.feat.provision.haptic.HapticController
 import com.pilgrimscan.feat.provision.model.RtmpTarget
 import com.pilgrimscan.feat.ui.model.ScannerUiEffect
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
@@ -34,12 +39,25 @@ class ScannerViewModel(
     credentialVerifier: CredentialVerifier? = null,
     snapshotEngine: SnapshotEngine? = null,
     private val provisioningCoordinator: ProvisioningCoordinator? = null,
+    tokenStorage: TokenStorage? = null,
+    apiClient: PilgrimApiClient? = null,
+    batchCoordinator: BatchOnboardingCoordinator? = null,
+    cloudBridge: CloudProvisioningBridge? = null,
+    hapticController: HapticController? = null,
 ) : ViewModel() {
     private val inspectionCoordinator =
         DeviceInspectionCoordinator(credentialVault, verificationStore, authEvaluator, credentialVerifier, snapshotEngine)
     private val credentialUpdater = ScannerCredentialUpdater(credentialVault, inspectionCoordinator)
+    private val cloudCoordinator =
+        CloudSessionCoordinator(tokenStorage, apiClient, batchCoordinator, cloudBridge, hapticController)
 
-    private val _uiState = MutableStateFlow(ScannerUiState(siteMasterProfile = credentialVault.getSiteMasterProfile()))
+    private val _uiState =
+        MutableStateFlow(
+            ScannerUiState(
+                siteMasterProfile = credentialVault.getSiteMasterProfile(),
+                isCloudAuthenticated = cloudCoordinator.hasValidToken(),
+            ),
+        )
     val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
     private val _uiEffect = Channel<ScannerUiEffect>(Channel.BUFFERED)
     val uiEffect = _uiEffect.receiveAsFlow()
@@ -50,6 +68,7 @@ class ScannerViewModel(
     }
 
     fun handleIntent(intent: ScannerUiIntent) {
+        if (cloudCoordinator.handle(intent, viewModelScope, _uiState, _uiEffect)) return
         when (intent) {
             is ScannerUiIntent.StartScan -> startScan()
             is ScannerUiIntent.StopScan -> coordinator.stopDiscovery()
@@ -66,13 +85,14 @@ class ScannerViewModel(
             is ScannerUiIntent.DismissSiteMasterDialog -> _uiState.update { it.copy(isSiteMasterDialogVisible = false) }
             is ScannerUiIntent.SaveSiteMasterProfile -> saveSiteMasterProfile(intent.username, intent.pass, intent.isEnabled)
             is ScannerUiIntent.SaveCredentials -> saveCredentials(intent)
+            else -> Unit
         }
     }
 
     private fun startScan() {
         inspectionCoordinator.clear()
         verificationStore.clear()
-        _uiState.update { it.copy(authStatuses = emptyMap(), snapshotUrls = emptyMap()) }
+        _uiState.update { it.copy(authStatuses = emptyMap(), snapshotUrls = emptyMap(), batchProgress = emptyMap()) }
         val subnet = networkResolver.resolveActiveSubnet()
         val targetIps = subnet?.let { SubnetIpGenerator.generateIps(it) } ?: emptyList()
         coordinator.startDiscovery(viewModelScope, targetIps)
@@ -109,15 +129,16 @@ class ScannerViewModel(
     }
 
     private fun saveSiteMasterProfile(user: String, pass: String, isEnabled: Boolean) {
-        val profile = credentialUpdater.applySiteMasterProfile(
-            scope = viewModelScope,
-            devices = _uiState.value.devices,
-            username = user,
-            pass = pass,
-            isEnabled = isEnabled,
-            onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
-            onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
-        )
+        val profile =
+            credentialUpdater.applySiteMasterProfile(
+                scope = viewModelScope,
+                devices = _uiState.value.devices,
+                username = user,
+                pass = pass,
+                isEnabled = isEnabled,
+                onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
+                onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
+            )
         _uiState.update {
             it.copy(siteMasterProfile = profile, isSiteMasterDialogVisible = false, credentialsRevision = it.credentialsRevision + 1)
         }
@@ -137,6 +158,7 @@ class ScannerViewModel(
         viewModelScope.launch {
             coordinator.devices.collect { deviceList ->
                 _uiState.update { it.copy(devices = deviceList) }
+                cloudCoordinator.syncSlotDevices(_uiState, deviceList)
                 inspectionCoordinator.inspectDevices(
                     scope = viewModelScope,
                     devices = deviceList,

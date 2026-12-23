@@ -15,6 +15,11 @@ import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.auth.verifier.AuthVerificationStore
 import com.pilgrimscan.feat.auth.verifier.NetworkCredentialVerifier
+import com.pilgrimscan.feat.cloud.batch.BatchDeviceRunner
+import com.pilgrimscan.feat.cloud.batch.BatchOnboardingCoordinator
+import com.pilgrimscan.feat.cloud.bridge.CloudProvisioningBridge
+import com.pilgrimscan.feat.cloud.client.PilgrimApiClient
+import com.pilgrimscan.feat.cloud.storage.EncryptedTokenStorage
 import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
 import com.pilgrimscan.feat.discovery.dahua.DahuaDiscoverySource
 import com.pilgrimscan.feat.discovery.fallback.SubnetScannerSource
@@ -22,7 +27,9 @@ import com.pilgrimscan.feat.discovery.onvif.OnvifDiscoveryClient
 import com.pilgrimscan.feat.discovery.sadp.SadpDiscoveryClient
 import com.pilgrimscan.feat.media.snapshot.CoilImageLoaderFactory
 import com.pilgrimscan.feat.media.snapshot.SnapshotEngine
+import com.pilgrimscan.feat.provision.codec.HardProfileConfigurator
 import com.pilgrimscan.feat.provision.coordinator.ProvisioningCoordinator
+import com.pilgrimscan.feat.provision.coordinator.RtmpReadbackVerifier
 import com.pilgrimscan.feat.provision.haptic.AndroidHapticController
 import com.pilgrimscan.feat.ui.viewmodel.ScannerViewModel
 import com.pilgrimscan.ui.ScannerScreen
@@ -46,11 +53,33 @@ class MainActivity : ComponentActivity() {
             .build()
     }
 
+    private val cloudOkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
     private val snapshotEngine by lazy { SnapshotEngine(okHttpClient) }
     private val credentialVerifier by lazy { NetworkCredentialVerifier(okHttpClient) }
     private val imageLoader by lazy { CoilImageLoaderFactory.create(applicationContext, okHttpClient) }
     private val hapticController by lazy { AndroidHapticController(applicationContext) }
     private val provisioningCoordinator by lazy { ProvisioningCoordinator(okHttpClient, hapticController) }
+    private val tokenStorage by lazy { EncryptedTokenStorage(applicationContext) }
+    private val apiClient by lazy { PilgrimApiClient(cloudOkHttpClient, tokenStorage) }
+    private val cloudBridge by lazy { CloudProvisioningBridge(apiClient, provisioningCoordinator) }
+    private val batchRunner by lazy {
+        BatchDeviceRunner(
+            apiClient = apiClient,
+            credentialVault = credentialVault,
+            credentialVerifier = credentialVerifier,
+            hardProfileConfigurator = HardProfileConfigurator(okHttpClient),
+            provisioningCoordinator = provisioningCoordinator,
+            readbackVerifier = RtmpReadbackVerifier(okHttpClient),
+        )
+    }
+    private val batchCoordinator by lazy { BatchOnboardingCoordinator(cloudBridge, batchRunner) }
 
     private val coordinator by lazy {
         DiscoveryCoordinator(
@@ -71,6 +100,11 @@ class MainActivity : ComponentActivity() {
             credentialVerifier = credentialVerifier,
             snapshotEngine = snapshotEngine,
             provisioningCoordinator = provisioningCoordinator,
+            tokenStorage = tokenStorage,
+            apiClient = apiClient,
+            batchCoordinator = batchCoordinator,
+            cloudBridge = cloudBridge,
+            hapticController = hapticController,
         )
     }
 

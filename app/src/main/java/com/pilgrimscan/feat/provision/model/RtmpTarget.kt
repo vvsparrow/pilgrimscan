@@ -9,10 +9,12 @@ data class RtmpTarget(
     val streamKey: String,
 ) {
     val fullUrl: String
-        get() =
-            if (port == 1935) {
+        get() {
+            val isDefaultPort = (scheme == "rtmp" && port == 1935) || (scheme == "rtmps" && port == 443)
+            return if (isDefaultPort) {
                 "$scheme://$host/$app/$streamKey"
             } else {
                 "$scheme://$host:$port/$app/$streamKey"
             }
+        }
 }

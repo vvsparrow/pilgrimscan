@@ -42,7 +42,9 @@ import com.pilgrimscan.ui.theme.PilgrimVoidBg
 fun HeaderBar(
     isScanning: Boolean,
     isSiteMasterActive: Boolean,
+    isCloudActive: Boolean,
     onToggleScan: () -> Unit,
+    onBatchCloudClick: () -> Unit,
     onExportClick: () -> Unit,
     onSiteMasterClick: () -> Unit,
 ) {
@@ -71,7 +73,7 @@ fun HeaderBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 HeaderActionSquare(
                     iconRes = if (isScanning) R.drawable.ic_scan_stop else R.drawable.ic_scan_play,
@@ -80,6 +82,15 @@ fun HeaderBar(
                     borderColor = if (isScanning) PilgrimStatusAlert.copy(alpha = 0.55f) else PilgrimHeaderBorder,
                     showIndicatorDot = false,
                     onClick = onToggleScan,
+                )
+
+                HeaderActionSquare(
+                    iconRes = R.drawable.ic_cloud_upload,
+                    contentDescription = stringResource(R.string.batch_cloud_title),
+                    iconTint = PilgrimTextWhite,
+                    borderColor = if (isCloudActive) PilgrimDotLive.copy(alpha = 0.45f) else PilgrimHeaderBorder,
+                    showIndicatorDot = isCloudActive,
+                    onClick = onBatchCloudClick,
                 )
 
                 HeaderActionSquare(
