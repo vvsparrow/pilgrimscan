@@ -1,5 +1,6 @@
 package com.pilgrimscan.feat.ui.model
 
+import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 import com.pilgrimscan.feat.auth.model.SiteMasterProfile
 import com.pilgrimscan.feat.discovery.model.CameraVendor
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
@@ -16,17 +17,22 @@ data class ScannerUiState(
     val interfaceName: String? = null,
     val localSubnetCidr: String? = null,
     val credentialsRevision: Long = 0L,
+    val authStatuses: Map<String, CameraAuthStatus> = emptyMap(),
+    val snapshotUrls: Map<String, String?> = emptyMap(),
 ) {
     val filteredDevices: List<DiscoveredDevice>
         get() = devices.filter { device ->
             val matchesVendor = selectedVendorFilter == null || device.vendor == selectedVendorFilter
-            val matchesQuery = if (searchQuery.isBlank()) true else {
-                val q = searchQuery.trim().lowercase()
-                device.ipAddress.contains(q) ||
-                    device.macAddress.lowercase().contains(q) ||
-                    device.model.lowercase().contains(q) ||
-                    (device.serialNumber?.lowercase()?.contains(q) == true)
-            }
+            val matchesQuery =
+                if (searchQuery.isBlank()) {
+                    true
+                } else {
+                    val q = searchQuery.trim().lowercase()
+                    device.ipAddress.contains(q) ||
+                        device.macAddress.lowercase().contains(q) ||
+                        device.model.lowercase().contains(q) ||
+                        (device.serialNumber?.lowercase()?.contains(q) == true)
+                }
             matchesVendor && matchesQuery
         }
 }

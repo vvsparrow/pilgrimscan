@@ -1,5 +1,6 @@
 package com.pilgrimscan.feat.ui.viewmodel
 
+import com.pilgrimscan.core.network.MulticastLockDelegate
 import com.pilgrimscan.core.network.NetworkInterfaceResolver
 import com.pilgrimscan.core.network.WifiLockManager
 import com.pilgrimscan.feat.auth.vault.CredentialVault
@@ -80,11 +81,9 @@ class ScannerViewModelTest {
     private fun createViewModel(): ScannerViewModel {
         val fakeLock =
             WifiLockManager {
-                object : com.pilgrimscan.core.network.MulticastLockDelegate {
+                object : MulticastLockDelegate {
                     override val isHeld = false
-
                     override fun acquire() {}
-
                     override fun release() {}
                 }
             }

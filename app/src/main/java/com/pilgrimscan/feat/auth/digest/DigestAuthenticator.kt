@@ -2,6 +2,7 @@ package com.pilgrimscan.feat.auth.digest
 
 import com.pilgrimscan.feat.auth.vault.CredentialVault
 import okhttp3.Authenticator
+import okhttp3.Credentials
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
@@ -10,17 +11,28 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
 class DigestAuthenticator(
-    private val vault: CredentialVault
+    private val vault: CredentialVault,
 ) : Authenticator {
     private val ncCounter = AtomicInteger(1)
 
-    override fun authenticate(route: Route?, response: Response): Request? {
+    override fun authenticate(
+        route: Route?,
+        response: Response,
+    ): Request? {
         if (responseCount(response) >= 3) {
             return null
         }
 
-        val authHeader = response.header(WWW_AUTHENTICATE) ?: return null
-        val challenge = DigestChallenge.parse(authHeader) ?: return null
+        val authHeaders = response.headers(WWW_AUTHENTICATE)
+        if (authHeaders.isEmpty()) {
+            return null
+        }
+
+        val alreadyAttempted = response.request.header(AUTHORIZATION) != null
+        val isStale = authHeaders.any { STALE_REGEX.containsMatchIn(it) }
+        if (alreadyAttempted && !isStale) {
+            return null
+        }
 
         val host = response.request.url.host
         val credentials = vault.getCredentials(host)
@@ -29,16 +41,22 @@ class DigestAuthenticator(
         }
 
         val request = response.request
-        val method = request.method
-        val digestUri = request.url.encodedPath + (request.url.encodedQuery?.let { "?$it" } ?: "")
-
-        val authorizationHeader = calculateDigestHeader(
-            username = credentials.username,
-            password = credentials.password,
-            method = method,
-            digestUri = digestUri,
-            challenge = challenge
-        )
+        val digestChallenge = authHeaders.firstNotNullOfOrNull { DigestChallenge.parse(it) }
+        val authorizationHeader =
+            if (digestChallenge != null) {
+                val digestUri = request.url.encodedPath + (request.url.encodedQuery?.let { "?$it" } ?: "")
+                calculateDigestHeader(
+                    username = credentials.username,
+                    password = credentials.password,
+                    method = request.method,
+                    digestUri = digestUri,
+                    challenge = digestChallenge,
+                )
+            } else if (authHeaders.any { it.startsWith("Basic", ignoreCase = true) }) {
+                Credentials.basic(credentials.username, credentials.password, Charsets.UTF_8)
+            } else {
+                return null
+            }
 
         return request.newBuilder()
             .header(AUTHORIZATION, authorizationHeader)
@@ -50,21 +68,22 @@ class DigestAuthenticator(
         password: String,
         method: String,
         digestUri: String,
-        challenge: DigestChallenge
+        challenge: DigestChallenge,
     ): String {
         val ha1 = md5("$username:${challenge.realm}:$password")
         val ha2 = md5("$method:$digestUri")
 
         val qop = challenge.qop
-        val (responseHash, cnonce, nc) = if (qop != null && qop.contains("auth")) {
-            val count = String.format("%08x", ncCounter.getAndIncrement())
-            val clientNonce = UUID.randomUUID().toString().replace("-", "").take(16)
-            val hash = md5("$ha1:${challenge.nonce}:$count:$clientNonce:auth:$ha2")
-            Triple(hash, clientNonce, count)
-        } else {
-            val hash = md5("$ha1:${challenge.nonce}:$ha2")
-            Triple(hash, null, null)
-        }
+        val (responseHash, cnonce, nc) =
+            if (qop != null && qop.contains("auth")) {
+                val count = String.format("%08x", ncCounter.getAndIncrement())
+                val clientNonce = UUID.randomUUID().toString().replace("-", "").take(16)
+                val hash = md5("$ha1:${challenge.nonce}:$count:$clientNonce:auth:$ha2")
+                Triple(hash, clientNonce, count)
+            } else {
+                val hash = md5("$ha1:${challenge.nonce}:$ha2")
+                Triple(hash, null, null)
+            }
 
         val builder = StringBuilder("Digest ")
         builder.append("username=\"$username\", ")
@@ -102,5 +121,6 @@ class DigestAuthenticator(
     companion object {
         const val WWW_AUTHENTICATE = "WWW-Authenticate"
         const val AUTHORIZATION = "Authorization"
+        private val STALE_REGEX = Regex("\\bstale\\s*=\\s*\"?true\"?", RegexOption.IGNORE_CASE)
     }
 }

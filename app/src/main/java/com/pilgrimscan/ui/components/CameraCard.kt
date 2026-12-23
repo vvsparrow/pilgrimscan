@@ -2,8 +2,6 @@ package com.pilgrimscan.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -23,24 +19,29 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.ImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import coil3.request.ImageRequest
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.ui.theme.CyberCyan
 import com.pilgrimscan.ui.theme.PilgrimBorder
-import com.pilgrimscan.ui.theme.PilgrimStatusAlert
-import com.pilgrimscan.ui.theme.PilgrimStatusGreen
-import com.pilgrimscan.ui.theme.PilgrimStatusWarning
 import com.pilgrimscan.ui.theme.PilgrimSurface
 import com.pilgrimscan.ui.theme.PilgrimTextWhite
 import com.pilgrimscan.ui.theme.PilgrimVoidBg
@@ -50,6 +51,8 @@ fun CameraCard(
     device: DiscoveredDevice,
     authStatus: CameraAuthStatus,
     snapshotUrl: String?,
+    imageLoader: ImageLoader,
+    credentialsRevision: Long,
     onAimingClick: () -> Unit,
     onAuthClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,61 +65,51 @@ fun CameraCard(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(PilgrimVoidBg),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(PilgrimVoidBg),
                 contentAlignment = Alignment.Center,
             ) {
-                if (!snapshotUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = snapshotUrl,
-                        contentDescription = device.model,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                } else {
+                var isSnapshotLoaded by remember(snapshotUrl, credentialsRevision) {
+                    mutableStateOf(false)
+                }
+
+                if (!isSnapshotLoaded) {
                     CameraSnapshotPlaceholder(
                         device = device,
                         modifier = Modifier.matchParentSize(),
                     )
                 }
 
-                val (statusText, statusColor) = when (authStatus) {
-                    CameraAuthStatus.AUTHORIZED ->
-                        stringResource(R.string.auth_status_authorized) to PilgrimStatusGreen
-                    CameraAuthStatus.FACTORY_DEFAULT ->
-                        stringResource(R.string.auth_status_factory_default) to PilgrimStatusWarning
-                    CameraAuthStatus.UNAUTHORIZED ->
-                        stringResource(R.string.auth_status_unauthorized) to PilgrimStatusAlert
-                    CameraAuthStatus.CHECKING ->
-                        stringResource(R.string.auth_status_checking) to CyberCyan
+                if (!snapshotUrl.isNullOrBlank()) {
+                    val context = LocalContext.current
+                    val imageRequest =
+                        remember(snapshotUrl, credentialsRevision) {
+                            ImageRequest.Builder(context)
+                                .data(snapshotUrl)
+                                .memoryCacheKey("$snapshotUrl#$credentialsRevision")
+                                .build()
+                        }
+                    AsyncImage(
+                        model = imageRequest,
+                        imageLoader = imageLoader,
+                        contentDescription = device.model,
+                        contentScale = ContentScale.Crop,
+                        onState = { state ->
+                            isSnapshotLoaded = state is AsyncImagePainter.State.Success
+                        },
+                        modifier = Modifier.matchParentSize(),
+                    )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .background(statusColor.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-                        .border(1.dp, statusColor.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
-                        .clickable(onClick = onAuthClick)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .background(statusColor, CircleShape),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = statusText,
-                        color = statusColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                CameraAuthBadge(
+                    authStatus = authStatus,
+                    onClick = onAuthClick,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))

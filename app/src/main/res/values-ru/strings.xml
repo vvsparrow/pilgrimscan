@@ -35,6 +35,7 @@
   <string name="rtsp_live_stream">Прямой RTSP поток</string>
   <string name="tap_to_view_stream">Нажмите «Юстировка» для настройки ракурса</string>
   <string name="auth_status_authorized">Доступ подтвержден</string>
+  <string name="auth_status_saved_unverified">Не проверено</string>
   <string name="auth_status_factory_default">Заводской пароль (Риск)</string>
   <string name="auth_status_unauthorized">Требуется пароль</string>
   <string name="auth_status_checking">Проверка доступа…</string>
@@ -73,5 +74,5 @@
   <string name="report_generic_camera">IP-камера</string>
   <string name="report_default_site_name">Локальный объект</string>
   <string name="report_unknown_subnet">Неизвестная подсеть</string>
-    <string name="report_th_name">Имя</string>
+  <string name="report_th_name">Имя</string>
 </resources>

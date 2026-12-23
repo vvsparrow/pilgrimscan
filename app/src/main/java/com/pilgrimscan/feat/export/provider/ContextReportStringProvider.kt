@@ -5,7 +5,7 @@ import com.pilgrimscan.R
 import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 
 class ContextReportStringProvider(
-    private val context: Context
+    private val context: Context,
 ) : ReportStringProvider {
     override val reportTitle: String get() = context.getString(R.string.report_pdf_header_title)
     override val reportSubtitle: String get() = context.getString(R.string.report_pdf_header_subtitle)
@@ -32,16 +32,17 @@ class ContextReportStringProvider(
     override val unknownSubnet: String get() = context.getString(R.string.report_unknown_subnet)
     override val genericModel: String get() = context.getString(R.string.report_generic_camera)
 
-    override fun formatPageNumber(currentPage: Int, totalPages: Int): String {
-        return context.getString(R.string.report_page_format, currentPage, totalPages)
-    }
+    override fun formatPageNumber(
+        currentPage: Int,
+        totalPages: Int,
+    ): String = context.getString(R.string.report_page_format, currentPage, totalPages)
 
-    override fun formatAuthStatus(status: CameraAuthStatus): String {
-        return when (status) {
+    override fun formatAuthStatus(status: CameraAuthStatus): String =
+        when (status) {
             CameraAuthStatus.AUTHORIZED -> context.getString(R.string.auth_status_authorized)
+            CameraAuthStatus.SAVED_UNVERIFIED -> context.getString(R.string.auth_status_saved_unverified)
             CameraAuthStatus.FACTORY_DEFAULT -> context.getString(R.string.auth_status_factory_default)
             CameraAuthStatus.UNAUTHORIZED -> context.getString(R.string.auth_status_unauthorized)
             CameraAuthStatus.CHECKING -> context.getString(R.string.auth_status_checking)
         }
-    }
 }

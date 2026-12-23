@@ -29,16 +29,17 @@ class FakeReportStringProvider : ReportStringProvider {
     override val unknownSubnet: String = "Unknown Subnet"
     override val genericModel: String = "Generic IP Camera"
 
-    override fun formatPageNumber(currentPage: Int, totalPages: Int): String {
-        return "Page $currentPage of $totalPages"
-    }
+    override fun formatPageNumber(
+        currentPage: Int,
+        totalPages: Int,
+    ): String = "Page $currentPage of $totalPages"
 
-    override fun formatAuthStatus(status: CameraAuthStatus): String {
-        return when (status) {
+    override fun formatAuthStatus(status: CameraAuthStatus): String =
+        when (status) {
             CameraAuthStatus.AUTHORIZED -> "Authorized"
+            CameraAuthStatus.SAVED_UNVERIFIED -> "Saved (Unverified)"
             CameraAuthStatus.FACTORY_DEFAULT -> "Factory Default"
             CameraAuthStatus.UNAUTHORIZED -> "Unauthorized"
             CameraAuthStatus.CHECKING -> "Checking"
         }
-    }
 }

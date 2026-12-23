@@ -3,10 +3,15 @@ package com.pilgrimscan.feat.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pilgrimscan.core.network.NetworkInterfaceResolver
+import com.pilgrimscan.core.network.SubnetIpGenerator
+import com.pilgrimscan.feat.auth.evaluator.AuthStatusEvaluator
 import com.pilgrimscan.feat.auth.model.CameraCredentials
 import com.pilgrimscan.feat.auth.model.SiteMasterProfile
 import com.pilgrimscan.feat.auth.vault.CredentialVault
+import com.pilgrimscan.feat.auth.verifier.AuthVerificationStore
+import com.pilgrimscan.feat.auth.verifier.CredentialVerifier
 import com.pilgrimscan.feat.discovery.coordinator.DiscoveryCoordinator
+import com.pilgrimscan.feat.media.snapshot.SnapshotEngine
 import com.pilgrimscan.feat.ui.model.ScannerUiEffect
 import com.pilgrimscan.feat.ui.model.ScannerUiIntent
 import com.pilgrimscan.feat.ui.model.ScannerUiState
@@ -22,10 +27,21 @@ class ScannerViewModel(
     private val coordinator: DiscoveryCoordinator,
     private val networkResolver: NetworkInterfaceResolver,
     private val credentialVault: CredentialVault,
+    private val verificationStore: AuthVerificationStore = AuthVerificationStore(),
+    private val authEvaluator: AuthStatusEvaluator = AuthStatusEvaluator(credentialVault, verificationStore),
+    credentialVerifier: CredentialVerifier? = null,
+    snapshotEngine: SnapshotEngine? = null,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(
-        ScannerUiState(siteMasterProfile = credentialVault.getSiteMasterProfile())
-    )
+    private val inspectionCoordinator =
+        DeviceInspectionCoordinator(
+            vault = credentialVault,
+            verificationStore = verificationStore,
+            authEvaluator = authEvaluator,
+            credentialVerifier = credentialVerifier,
+            snapshotEngine = snapshotEngine,
+        )
+
+    private val _uiState = MutableStateFlow(ScannerUiState(siteMasterProfile = credentialVault.getSiteMasterProfile()))
     val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
 
     private val _uiEffect = Channel<ScannerUiEffect>(Channel.BUFFERED)
@@ -49,44 +65,60 @@ class ScannerViewModel(
             is ScannerUiIntent.OpenSiteMasterDialog -> _uiState.update { it.copy(isSiteMasterDialogVisible = true) }
             is ScannerUiIntent.DismissSiteMasterDialog -> _uiState.update { it.copy(isSiteMasterDialogVisible = false) }
             is ScannerUiIntent.SaveSiteMasterProfile -> saveSiteMasterProfile(intent.username, intent.pass, intent.isEnabled)
-            is ScannerUiIntent.SaveCredentials -> saveCredentials(intent.mac, intent.host, intent.username, intent.pass, intent.applyToSiteMaster)
+            is ScannerUiIntent.SaveCredentials -> saveCredentials(intent)
         }
     }
 
     private fun startScan() {
+        inspectionCoordinator.clear()
+        verificationStore.clear()
+        _uiState.update { it.copy(authStatuses = emptyMap(), snapshotUrls = emptyMap()) }
         val subnet = networkResolver.resolveActiveSubnet()
-        val targetIps = subnet?.networkAddress?.hostAddress?.let { ip ->
-            generateSubnetIps(ip, subnet.prefixLength)
-        } ?: emptyList()
+        val targetIps = subnet?.let { SubnetIpGenerator.generateIps(it) } ?: emptyList()
         coordinator.startDiscovery(viewModelScope, targetIps)
     }
 
-    private fun saveCredentials(mac: String?, host: String, user: String, pass: String, applyToSiteMaster: Boolean) {
-        credentialVault.setCredentials(mac, host, CameraCredentials(user, pass))
-        if (applyToSiteMaster && pass.isNotBlank()) {
-            val siteProfile = SiteMasterProfile(user, pass, isEnabled = true)
+    private fun saveCredentials(intent: ScannerUiIntent.SaveCredentials) {
+        credentialVault.setCredentials(intent.mac, intent.host, CameraCredentials(intent.username, intent.pass))
+        if (intent.applyToSiteMaster && intent.pass.isNotBlank()) {
+            val siteProfile = SiteMasterProfile(intent.username, intent.pass, isEnabled = true)
             credentialVault.setSiteMasterProfile(siteProfile)
             _uiState.update { it.copy(siteMasterProfile = siteProfile) }
         }
-        _uiState.update {
-            it.copy(
-                selectedDeviceForAuth = null,
-                credentialsRevision = it.credentialsRevision + 1
-            )
-        }
+        _uiState.update { it.copy(selectedDeviceForAuth = null, credentialsRevision = it.credentialsRevision + 1) }
+        inspectionCoordinator.inspectMatching(
+            scope = viewModelScope,
+            devices = _uiState.value.devices,
+            mac = intent.mac,
+            host = intent.host,
+            applyToAll = intent.applyToSiteMaster,
+            onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
+            onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
+        )
         viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 
-    private fun saveSiteMasterProfile(user: String, pass: String, isEnabled: Boolean) {
+    private fun saveSiteMasterProfile(
+        user: String,
+        pass: String,
+        isEnabled: Boolean,
+    ) {
         val profile = SiteMasterProfile(user, pass, isEnabled)
         credentialVault.setSiteMasterProfile(profile)
         _uiState.update {
             it.copy(
                 siteMasterProfile = profile,
                 isSiteMasterDialogVisible = false,
-                credentialsRevision = it.credentialsRevision + 1
+                credentialsRevision = it.credentialsRevision + 1,
             )
         }
+        inspectionCoordinator.inspectDevices(
+            scope = viewModelScope,
+            devices = _uiState.value.devices,
+            forceReverify = true,
+            onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
+            onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
+        )
         viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 
@@ -98,7 +130,7 @@ class ScannerViewModel(
             it.copy(
                 interfaceName = subnet?.interfaceName,
                 localSubnetCidr = cidr,
-                siteMasterProfile = credentialVault.getSiteMasterProfile()
+                siteMasterProfile = credentialVault.getSiteMasterProfile(),
             )
         }
     }
@@ -107,6 +139,13 @@ class ScannerViewModel(
         viewModelScope.launch {
             coordinator.devices.collect { deviceList ->
                 _uiState.update { it.copy(devices = deviceList) }
+                inspectionCoordinator.inspectDevices(
+                    scope = viewModelScope,
+                    devices = deviceList,
+                    forceReverify = false,
+                    onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
+                    onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
+                )
             }
         }
         viewModelScope.launch {
@@ -116,9 +155,8 @@ class ScannerViewModel(
         }
     }
 
-    private fun generateSubnetIps(networkIp: String, prefix: Short): List<String> {
-        if (prefix != 24.toShort()) return emptyList()
-        val prefixPart = networkIp.substringBeforeLast(".")
-        return (1..254).map { "$prefixPart.$it" }
+    override fun onCleared() {
+        super.onCleared()
+        inspectionCoordinator.clear()
     }
 }
