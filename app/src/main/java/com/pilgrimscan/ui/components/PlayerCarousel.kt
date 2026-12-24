@@ -28,6 +28,7 @@ import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.media.rtsp.LiveRtspPlayerManager
 import com.pilgrimscan.feat.media.rtsp.PlayerState
+import com.pilgrimscan.feat.media.rtsp.RtspThumbnailStore
 import com.pilgrimscan.feat.media.rtsp.RtspUriResolver
 import kotlinx.coroutines.delay
 
@@ -61,6 +62,7 @@ fun PlayerCarousel(
                     rtspUriResolver.resolveSubStreamUri(pageDevice, creds)
                 }
             ActiveRtspPage(
+                macAddress = pageDevice.macAddress,
                 rtspUri = rtspUri,
                 retryTick = retryTick,
                 isMuted = isMuted,
@@ -78,6 +80,7 @@ fun PlayerCarousel(
 @OptIn(UnstableApi::class)
 @Composable
 private fun ActiveRtspPage(
+    macAddress: String,
     rtspUri: String,
     retryTick: Int,
     isMuted: Boolean,
@@ -92,6 +95,7 @@ private fun ActiveRtspPage(
     val lastError by playerManager.lastError.collectAsState()
     val hasRenderedFrame by playerManager.hasRenderedFrame.collectAsState()
     var showBufferingPill by remember { mutableStateOf(true) }
+    var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
 
     LaunchedEffect(rtspUri, retryTick) {
         playerManager.play(rtspUri)
@@ -99,6 +103,14 @@ private fun ActiveRtspPage(
 
     LaunchedEffect(isMuted) {
         playerManager.setMuted(isMuted)
+    }
+
+    LaunchedEffect(rtspUri, hasRenderedFrame, playerViewRef) {
+        val view = playerViewRef
+        if (hasRenderedFrame && view != null) {
+            delay(300L)
+            RtspThumbnailStore.captureFromPlayerView(context, macAddress, view)
+        }
     }
 
     LaunchedEffect(playerState, hasRenderedFrame) {
@@ -138,9 +150,10 @@ private fun ActiveRtspPage(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT,
                         )
-                }
+                }.also { playerViewRef = it }
             },
             update = { playerView ->
+                playerViewRef = playerView
                 playerView.resizeMode =
                     if (isFillMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
             },

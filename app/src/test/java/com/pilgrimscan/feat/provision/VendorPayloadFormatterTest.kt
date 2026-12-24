@@ -81,12 +81,15 @@ class VendorPayloadFormatterTest {
     }
 
     @Test
-    fun testUniviewPayloadFormatterGeneratesLapiPutAndEscapesQuotes() {
+    fun testUniviewPayloadFormatterGeneratesLapiStreamingsPostAndEscapesQuotes() {
         val standardPayload = UniviewPayloadFormatter().format(sampleTarget)
-        assertEquals("PUT", standardPayload.httpMethod)
-        assertEquals("/LAPI/V1.0/System/Network/Interfaces/RTMP", standardPayload.endpointPath)
+        assertEquals("POST", standardPayload.httpMethod)
+        assertEquals("/LAPI/V1.0/Channels/0/Media/Video/Streams/0/Streamings", standardPayload.endpointPath)
         assertEquals("application/json", standardPayload.contentType)
-        assertEquals("""{"Enabled":1,"URL":"rtmp://live.pilgrimcloud.ru/live/stream_123"}""", standardPayload.body)
+        assertEquals(
+            """{"Src":{"StreamID":0},"Dest":{"Address":"rtmp://live.pilgrimcloud.ru/live/stream_123","Port":1935},"TransMode":13,"IsReservedAfterReboot":1}""",
+            standardPayload.body,
+        )
 
         val specialTarget = RtmpUrlParser.parse("""rtmp://193.233.217.37/live/cam?key="a"&b=\c""")!!
         val escapedPayload = UniviewPayloadFormatter().format(specialTarget)

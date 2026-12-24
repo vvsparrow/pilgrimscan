@@ -16,11 +16,29 @@ interface VendorPayloadFormatter {
 }
 
 @Serializable
+private data class UniviewStreamSrc(
+    @SerialName("StreamID")
+    val streamId: Int,
+)
+
+@Serializable
+private data class UniviewStreamDest(
+    @SerialName("Address")
+    val address: String,
+    @SerialName("Port")
+    val port: Int,
+)
+
+@Serializable
 private data class UniviewRtmpPayload(
-    @SerialName("Enabled")
-    val enabled: Int,
-    @SerialName("URL")
-    val url: String,
+    @SerialName("Src")
+    val src: UniviewStreamSrc,
+    @SerialName("Dest")
+    val dest: UniviewStreamDest,
+    @SerialName("TransMode")
+    val transMode: Int,
+    @SerialName("IsReservedAfterReboot")
+    val isReservedAfterReboot: Int,
 )
 
 class HikvisionPayloadFormatter : VendorPayloadFormatter {
@@ -78,12 +96,18 @@ class DahuaPayloadFormatter : VendorPayloadFormatter {
 
 class UniviewPayloadFormatter : VendorPayloadFormatter {
     override fun format(target: RtmpTarget): ProvisionPayload {
-        val payload = UniviewRtmpPayload(enabled = 1, url = target.fullUrl)
+        val payload =
+            UniviewRtmpPayload(
+                src = UniviewStreamSrc(streamId = 0),
+                dest = UniviewStreamDest(address = target.fullUrl, port = target.port),
+                transMode = 13,
+                isReservedAfterReboot = 1,
+            )
         val json = compactJson.encodeToString(UniviewRtmpPayload.serializer(), payload)
 
         return ProvisionPayload(
-            httpMethod = "PUT",
-            endpointPath = "/LAPI/V1.0/System/Network/Interfaces/RTMP",
+            httpMethod = "POST",
+            endpointPath = "/LAPI/V1.0/Channels/0/Media/Video/Streams/0/Streamings",
             body = json,
             contentType = "application/json",
         )

@@ -52,6 +52,7 @@ class LiveRtspPlayerManager(
             RtspMediaSource
                 .Factory()
                 .setForceUseRtpTcp(true)
+                .setSocketFactory(RtspSanitizingSocketFactory())
                 .setTimeoutMs(RTSP_TIMEOUT_MS)
 
         val mediaItem = MediaItem.fromUri(rtspUri)

@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Call
@@ -32,7 +33,7 @@ class RtmpReadbackVerifier(
                 when (device.vendor) {
                     CameraVendor.HIKVISION -> "/ISAPI/Streaming/channels/1/rtmp"
                     CameraVendor.DAHUA -> "/cgi-bin/configManager.cgi?action=getConfig&name=RTMP"
-                    CameraVendor.UNIVIEW -> "/LAPI/V1.0/System/Network/Interfaces/RTMP"
+                    CameraVendor.UNIVIEW -> "/LAPI/V1.0/Channels/0/Media/Video/Streams/Streamings"
                     else -> return@withContext ReadbackResult.Unsupported("No native readback for ${device.vendor.name}")
                 }
             val url = "http://${device.ipAddress}:${device.httpPort}$path"
@@ -87,13 +88,26 @@ class RtmpReadbackVerifier(
 
     private fun validateUniviewJson(raw: String, target: RtmpTarget): ReadbackResult =
         runCatching {
-            val obj = json.parseToJsonElement(raw).jsonObject
-            val enabled = obj["Enabled"]?.jsonPrimitive?.intOrNull == 1
-            val storedUrl = obj["URL"]?.jsonPrimitive?.content.orEmpty()
-            if (enabled && storedUrl.contains(target.host) && storedUrl.contains(target.streamKey)) {
-                ReadbackResult.Verified
+            val root = json.parseToJsonElement(raw).jsonObject
+            val dataObj = root["Response"]?.jsonObject?.get("Data")?.jsonObject
+            if (dataObj != null) {
+                val streams = dataObj["StreamingInfoList"]?.jsonArray ?: return@runCatching ReadbackResult.Mismatch("Missing StreamingInfoList")
+                val matched =
+                    streams.any { elem ->
+                        val item = elem.jsonObject
+                        val mode = item["TransMode"]?.jsonPrimitive?.intOrNull
+                        val addr = item["Dest"]?.jsonObject?.get("Address")?.jsonPrimitive?.content.orEmpty()
+                        mode == 13 && addr.contains(target.host) && addr.contains(target.streamKey)
+                    }
+                if (matched) ReadbackResult.Verified else ReadbackResult.Mismatch("Uniview RTMP stream mismatch")
             } else {
-                ReadbackResult.Mismatch("Uniview readback mismatch")
+                val enabled = root["Enabled"]?.jsonPrimitive?.intOrNull == 1
+                val storedUrl = root["URL"]?.jsonPrimitive?.content.orEmpty()
+                if (enabled && storedUrl.contains(target.host) && storedUrl.contains(target.streamKey)) {
+                    ReadbackResult.Verified
+                } else {
+                    ReadbackResult.Mismatch("Uniview readback mismatch")
+                }
             }
         }.getOrElse { ReadbackResult.Mismatch("Invalid Uniview JSON readback") }
 }

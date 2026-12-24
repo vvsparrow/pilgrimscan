@@ -31,6 +31,21 @@ import com.pilgrimscan.ui.theme.PilgrimGlassBorder
 import com.pilgrimscan.ui.theme.PilgrimHudPillBg
 import com.pilgrimscan.ui.theme.PilgrimTextWhite
 
+enum class PlayerErrorKind {
+    AUTH,
+    TIMEOUT,
+    UNAVAILABLE,
+}
+
+fun resolvePlayerErrorKind(lastError: String?): PlayerErrorKind {
+    val lower = lastError.orEmpty().lowercase()
+    return when {
+        lower.contains("401") || lower.contains("403") || lower.contains("unauthorized") || lower.contains("forbidden") -> PlayerErrorKind.AUTH
+        lower.contains("timeout") || lower.contains("timed out") -> PlayerErrorKind.TIMEOUT
+        else -> PlayerErrorKind.UNAVAILABLE
+    }
+}
+
 @Composable
 fun PlayerStatusPill(
     playerState: PlayerState,
@@ -44,7 +59,7 @@ fun PlayerStatusPill(
     Row(
         modifier =
             modifier
-                .widthIn(max = 320.dp)
+                .widthIn(max = 360.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(PilgrimHudPillBg)
                 .border(BorderStroke(1.dp, PilgrimGlassBorder), RoundedCornerShape(20.dp))
@@ -65,14 +80,14 @@ fun PlayerStatusPill(
                 fontWeight = FontWeight.Medium,
             )
         } else {
-            val label =
-                if (!lastError.isNullOrBlank()) {
-                    lastError.substringBefore(":")
-                } else {
-                    stringResource(R.string.player_stream_unavailable)
+            val labelRes =
+                when (resolvePlayerErrorKind(lastError)) {
+                    PlayerErrorKind.AUTH -> R.string.player_error_auth
+                    PlayerErrorKind.TIMEOUT -> R.string.player_error_timeout
+                    PlayerErrorKind.UNAVAILABLE -> R.string.player_stream_unavailable
                 }
             Text(
-                text = label,
+                text = stringResource(labelRes),
                 color = PilgrimTextWhite,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -85,7 +100,7 @@ fun PlayerStatusPill(
                 onClick = onRetry,
             )
             PillActionChip(
-                text = stringResource(R.string.credentials_title),
+                text = stringResource(R.string.action_auth_short),
                 onClick = onOpenAuth,
             )
         }

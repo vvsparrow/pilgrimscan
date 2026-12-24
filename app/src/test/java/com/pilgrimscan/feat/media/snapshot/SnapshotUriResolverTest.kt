@@ -57,14 +57,19 @@ class SnapshotUriResolverTest {
     fun testUniviewCandidatesAndPrimaryUrl() {
         val device =
             DiscoveredDevice(
-                macAddress = "22:33:44:55:66:77",
+                macAddress = "C4:79:05:03:8D:20",
                 ipAddress = "192.168.1.200",
                 httpPort = 80,
                 vendor = CameraVendor.UNIVIEW,
             )
         val uris = resolver.resolveCandidateUris(device)
-        assertTrue(uris.isNotEmpty())
-        assertEquals("http://192.168.1.200:80/LAPI/V1.0/Channels/1/Media/Snapshot", uris[0])
-        assertEquals("http://192.168.1.200:80/LAPI/V1.0/Channels/1/Media/Snapshot", resolver.resolvePrimarySnapshotUrl(device))
+        assertTrue(uris.size >= 3)
+        assertEquals("http://192.168.1.200:80/LAPI/V1.0/Channels/0/Media/Video/Streams/0/Snapshot", uris[0])
+        assertEquals("http://192.168.1.200:80/LAPI/V1.0/Channels/0/Media/Snapshot", uris[1])
+        assertEquals("http://192.168.1.200:80/LAPI/V1.0/Channels/1/Media/Snapshot", uris[2])
+        assertEquals(
+            "http://192.168.1.200:80/LAPI/V1.0/Channels/0/Media/Video/Streams/0/Snapshot",
+            resolver.resolvePrimarySnapshotUrl(device),
+        )
     }
 }

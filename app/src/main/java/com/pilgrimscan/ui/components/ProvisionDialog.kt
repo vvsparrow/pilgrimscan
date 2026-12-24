@@ -45,10 +45,7 @@ import com.pilgrimscan.ui.theme.PilgrimTextSec
 import com.pilgrimscan.ui.theme.PilgrimTextWhite
 import com.pilgrimscan.ui.theme.PilgrimVoidBg
 
-private enum class ProvisionDestinationMode {
-    PILGRIM_CLOUD,
-    DIRECT_RTMP,
-}
+private enum class ProvisionDestinationMode { PILGRIM_CLOUD, DIRECT_RTMP }
 
 @Composable
 fun ProvisionDialog(
@@ -84,13 +81,10 @@ fun ProvisionDialog(
 
                 if (!supportsNativeRtmp) {
                     Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(PilgrimVoidBg)
-                                .border(BorderStroke(1.dp, PilgrimStatusWarning.copy(alpha = 0.45f)), RoundedCornerShape(9.dp))
-                                .padding(10.dp),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                            .background(PilgrimVoidBg)
+                            .border(BorderStroke(1.dp, PilgrimStatusWarning.copy(alpha = 0.45f)), RoundedCornerShape(9.dp))
+                            .padding(10.dp),
                     ) {
                         Text(stringResource(R.string.rtmp_unsupported_vendor), color = PilgrimStatusWarning, fontSize = 12.sp)
                     }
@@ -151,6 +145,7 @@ fun ProvisionDialog(
                                 }
                             }
                             is QrParsedPayload.ClaimToken -> {
+                                mode = ProvisionDestinationMode.PILGRIM_CLOUD
                                 onClaimTokenScanned(parsed.token)
                                 Toast.makeText(context, context.getString(R.string.claim_token_active), Toast.LENGTH_SHORT).show()
                             }
@@ -165,12 +160,11 @@ fun ProvisionDialog(
                     confirmEnabled = supportsNativeRtmp,
                     onDismiss = onDismiss,
                     onConfirm = {
-                        val target =
-                            if (mode == ProvisionDestinationMode.PILGRIM_CLOUD || selectedDirectPreset == PresetType.CUSTOM) {
-                                RtmpUrlParser.parse(rtmpUrlInput)
-                            } else {
-                                directPresets.first { it.type == selectedDirectPreset }.buildTarget(streamKey)
-                            }
+                        val target = if (mode == ProvisionDestinationMode.PILGRIM_CLOUD || selectedDirectPreset == PresetType.CUSTOM) {
+                            RtmpUrlParser.parse(rtmpUrlInput)
+                        } else {
+                            directPresets.first { it.type == selectedDirectPreset }.buildTarget(streamKey)
+                        }
                         if (target != null) onInject(target)
                     },
                 )

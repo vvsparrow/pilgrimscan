@@ -3,10 +3,12 @@ package com.pilgrimscan.ui
 import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 import com.pilgrimscan.feat.discovery.model.CameraVendor
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
+import com.pilgrimscan.ui.components.PlayerErrorKind
 import com.pilgrimscan.ui.components.authDotColor
 import com.pilgrimscan.ui.components.chunkDevicesForWall
 import com.pilgrimscan.ui.components.formatDeviceHudTitle
 import com.pilgrimscan.ui.components.formatMacTail
+import com.pilgrimscan.ui.components.resolvePlayerErrorKind
 import com.pilgrimscan.ui.components.resolvePlayerPageIndex
 import com.pilgrimscan.ui.theme.CyberCyan
 import com.pilgrimscan.ui.theme.PilgrimDotLive
@@ -65,5 +67,21 @@ class CameraWallLayoutTest {
         assertEquals(PilgrimStatusAlert, authDotColor(CameraAuthStatus.UNAUTHORIZED))
         assertEquals(CyberCyan, authDotColor(CameraAuthStatus.CHECKING))
         assertEquals(PilgrimDotOffline, authDotColor(CameraAuthStatus.SAVED_UNVERIFIED))
+    }
+
+    @Test
+    fun givenLastError_whenResolvePlayerErrorKind_thenMapsReadableCategory() {
+        assertEquals(
+            PlayerErrorKind.AUTH,
+            resolvePlayerErrorKind("ERROR_CODE_IO_UNSPECIFIED [RtspPlaybackException]: 401 Unauthorized"),
+        )
+        assertEquals(
+            PlayerErrorKind.TIMEOUT,
+            resolvePlayerErrorKind("ERROR_CODE_TIMEOUT [SocketTimeoutException]: Connection timed out"),
+        )
+        assertEquals(
+            PlayerErrorKind.UNAVAILABLE,
+            resolvePlayerErrorKind("ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: No route to host"),
+        )
     }
 }

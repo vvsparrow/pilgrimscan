@@ -27,6 +27,11 @@ class HardProfileConfigurator(
                     if (cgi is HardProfileResult.Applied) return@withContext cgi
                     tryOnvifMedia(device) ?: cgi
                 }
+                CameraVendor.UNIVIEW -> {
+                    val lapi = tryUniviewLapi(device)
+                    if (lapi is HardProfileResult.Applied) return@withContext lapi
+                    tryOnvifMedia(device) ?: lapi ?: HardProfileResult.Skipped("No media configuration endpoint")
+                }
                 else -> tryOnvifMedia(device) ?: HardProfileResult.Skipped("No media configuration endpoint")
             }
         }
@@ -61,6 +66,26 @@ class HardProfileConfigurator(
             }
         } catch (e: IOException) {
             HardProfileResult.Failed(e.message ?: "CGI I/O error")
+        }
+    }
+
+    private fun tryUniviewLapi(device: DiscoveredDevice): HardProfileResult? {
+        val url = "http://${device.ipAddress}:${device.httpPort}/LAPI/V1.0/Channel/0/Media/Video/Streams/DetailInfos"
+        return try {
+            val getResp = callFactory.newCall(Request.Builder().url(url).get().build()).execute()
+            val rawJson = getResp.use { if (it.isSuccessful) it.body?.string().orEmpty() else return null }
+            val updatedJson = VendorCodecMutator.rewriteUniviewDetailInfosJson(rawJson, spec) ?: return null
+            val putReq = Request.Builder().url(url).put(updatedJson.toRequestBody(JSON_MEDIA)).build()
+            callFactory.newCall(putReq).execute().use { putResp ->
+                val putBody = putResp.body?.string().orEmpty()
+                if (putResp.isSuccessful && !putBody.contains("UnSupport") && !Regex("\"StatusCode\"\\s*:\\s*[1-9]").containsMatchIn(putBody)) {
+                    HardProfileResult.Applied("LAPI")
+                } else {
+                    HardProfileResult.Failed("LAPI PUT HTTP ${putResp.code}")
+                }
+            }
+        } catch (_: IOException) {
+            null
         }
     }
 
@@ -108,6 +133,7 @@ class HardProfileConfigurator(
 
     companion object {
         private val XML_MEDIA = "application/xml".toMediaType()
+        private val JSON_MEDIA = "application/json".toMediaType()
         private val SOAP_GET_MEDIA =
             "application/soap+xml; charset=utf-8; action=\"http://www.onvif.org/ver10/media/wsdl/GetVideoEncoderConfigurations\"".toMediaType()
         private val SOAP_SET_MEDIA =

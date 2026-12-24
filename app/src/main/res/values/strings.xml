@@ -39,6 +39,8 @@
   <string name="player_mode_fill">Fill</string>
   <string name="player_connecting">Connecting…</string>
   <string name="player_stream_unavailable">No RTSP stream</string>
+  <string name="player_error_auth">Auth required</string>
+  <string name="player_error_timeout">Connection timed out</string>
   <string name="player_retry">Retry</string>
   <string name="action_camera_options">Camera options</string>
   <string name="action_toggle_reticle">Aiming grid</string>

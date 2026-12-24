@@ -37,7 +37,7 @@ class DeviceVendorMatcherTest {
             DeviceVendorMatcher.resolveVendor(
                 macAddress = "AA:BB:CC:DD:EE:FF",
                 hardware = null,
-                scopes = listOf("onvif://www.onvif.org/name/TP-Link_Camera", "onvif://www.onvif.org/hardware/C310"),
+                scopes = listOf("onvif://www.onvif.org/name/TP-Link_Camera", "onvif://www.onvif.org/hardware/Tapo"),
             )
         assertEquals(CameraVendor.TP_LINK, vendorByScope)
     }
@@ -51,6 +51,30 @@ class DeviceVendorMatcherTest {
                 scopes = listOf("onvif://www.onvif.org/type/Network_Video_Transmitter"),
             )
         assertEquals(CameraVendor.TP_LINK, vendor)
+    }
+
+    @Test
+    fun testResolveVendorIdentifiesUniviewDespiteDipcFirmwareScope() {
+        val vendorByScope =
+            DeviceVendorMatcher.resolveVendor(
+                macAddress = "C4:79:05:03:8D:20",
+                hardware = "IPC2122LB-ADF40KM-G",
+                scopes =
+                    listOf(
+                        "onvif://www.onvif.org/manufacturer/UNIVIEW",
+                        "onvif://www.onvif.org/version/DIPC-B1216.3.2.220929",
+                        "onvif://www.onvif.org/hardware/IPC2122LB-ADF40KM-G",
+                    ),
+            )
+        assertEquals(CameraVendor.UNIVIEW, vendorByScope)
+
+        val vendorByMacOnly =
+            DeviceVendorMatcher.resolveVendor(
+                macAddress = "C4:79:05:03:8D:20",
+                hardware = "IPC2122LB-ADF40KM-G",
+                scopes = listOf("onvif://www.onvif.org/version/DIPC-B1216.3.2.220929"),
+            )
+        assertEquals(CameraVendor.UNIVIEW, vendorByMacOnly)
     }
 
     @Test

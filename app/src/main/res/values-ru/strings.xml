@@ -39,6 +39,8 @@
   <string name="player_mode_fill">Заполнить</string>
   <string name="player_connecting">Подключение…</string>
   <string name="player_stream_unavailable">Нет RTSP</string>
+  <string name="player_error_auth">Ошибка авторизации</string>
+  <string name="player_error_timeout">Тайм-аут подключения</string>
   <string name="player_retry">Повторить</string>
   <string name="action_camera_options">Опции камеры</string>
   <string name="action_toggle_reticle">Сетка прицела</string>

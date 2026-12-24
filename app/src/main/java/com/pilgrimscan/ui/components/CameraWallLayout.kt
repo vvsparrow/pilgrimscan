@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -55,16 +56,21 @@ fun authDotColor(status: CameraAuthStatus): Color =
 @Composable
 fun SystemBarsVisibilityEffect(hideBars: Boolean) {
     val context = LocalContext.current
-    DisposableEffect(context, hideBars) {
+    val view = LocalView.current
+    DisposableEffect(context, view, hideBars) {
         val window = context.findActivityWindow()
-        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         if (controller != null && hideBars) {
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
+            view.post {
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            }
         }
         onDispose {
             if (controller != null && hideBars) {
-                controller.show(WindowInsetsCompat.Type.systemBars())
+                view.post {
+                    controller.show(WindowInsetsCompat.Type.systemBars())
+                }
             }
         }
     }

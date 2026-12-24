@@ -1,5 +1,11 @@
 package com.pilgrimscan.feat.provision.codec
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,5 +52,33 @@ class VendorCodecMutatorTest {
         assertTrue(path.contains("FPS=15"))
         assertTrue(path.contains("GOP=30"))
         assertTrue(path.contains("BitRate=1500"))
+    }
+
+    @Test
+    fun testRewriteUniviewDetailInfosJsonForcesH264AndClampsLimits() {
+        val raw =
+            """
+            {"Response":{"StatusCode":0,"Data":{"Num":2,"VideoStreamInfos":[
+              {"ID":0,"Enabled":1,"VideoEncodeInfo":{"EncodeFormat":2,"Resolution":{"Width":2560,"Height":1440},"BitRate":2048,"FrameRate":25,"IFrameInterval":50,"BitRateType":0}},
+              {"ID":1,"Enabled":1,"VideoEncodeInfo":{"EncodeFormat":2,"Resolution":{"Width":720,"Height":576},"BitRate":512,"FrameRate":25,"IFrameInterval":50,"BitRateType":0}}
+            ]}}}
+            """.trimIndent()
+
+        val updated = VendorCodecMutator.rewriteUniviewDetailInfosJson(raw, HardProfileSpec())
+        assertNotNull(updated)
+        val parsed = Json.parseToJsonElement(updated!!).jsonObject
+        val streams = parsed["VideoStreamInfos"]!!.jsonArray
+
+        val main = streams[0].jsonObject["VideoEncodeInfo"]!!.jsonObject
+        assertEquals(1, main["EncodeFormat"]?.jsonPrimitive?.intOrNull)
+        assertEquals(15, main["FrameRate"]?.jsonPrimitive?.intOrNull)
+        assertEquals(30, main["IFrameInterval"]?.jsonPrimitive?.intOrNull)
+        assertEquals(1500, main["BitRate"]?.jsonPrimitive?.intOrNull)
+        assertEquals(1920, main["Resolution"]?.jsonObject?.get("Width")?.jsonPrimitive?.intOrNull)
+
+        val sub = streams[1].jsonObject["VideoEncodeInfo"]!!.jsonObject
+        assertEquals(1, sub["EncodeFormat"]?.jsonPrimitive?.intOrNull)
+        assertEquals(512, sub["BitRate"]?.jsonPrimitive?.intOrNull)
+        assertEquals(720, sub["Resolution"]?.jsonObject?.get("Width")?.jsonPrimitive?.intOrNull)
     }
 }

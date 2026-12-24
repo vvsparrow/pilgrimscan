@@ -22,12 +22,12 @@ class HardProfileConfiguratorTest {
                     .addInterceptor { chain ->
                         val req = chain.request()
                         if (req.method == "GET") {
-                            xmlResponse(chain, 200, "<StreamingChannel><Video><videoCodecType>H.265</videoCodecType><maxFrameRate>2500</maxFrameRate></Video></StreamingChannel>")
+                            response(chain, 200, "application/xml", "<StreamingChannel><Video><videoCodecType>H.265</videoCodecType><maxFrameRate>2500</maxFrameRate></Video></StreamingChannel>")
                         } else {
                             val buf = okio.Buffer()
                             req.body?.writeTo(buf)
                             putBody = buf.readUtf8()
-                            xmlResponse(chain, 200, "<ResponseStatus><statusCode>1</statusCode></ResponseStatus>")
+                            response(chain, 200, "application/xml", "<ResponseStatus><statusCode>1</statusCode></ResponseStatus>")
                         }
                     }.build()
 
@@ -37,6 +37,37 @@ class HardProfileConfiguratorTest {
             assertEquals(HardProfileResult.Applied("ISAPI"), res)
             assertTrue(putBody.contains("<videoCodecType>H.264</videoCodecType>"))
             assertTrue(putBody.contains("<maxFrameRate>1500</maxFrameRate>"))
+        }
+
+    @Test
+    fun testUniviewAppliesViaLapiDetailInfos() =
+        runBlocking {
+            var putBody = ""
+            val client =
+                OkHttpClient.Builder()
+                    .addInterceptor { chain ->
+                        val req = chain.request()
+                        if (req.method == "GET") {
+                            response(
+                                chain,
+                                200,
+                                "application/json",
+                                """{"Response":{"StatusCode":0,"Data":{"Num":1,"VideoStreamInfos":[{"ID":0,"Enabled":1,"VideoEncodeInfo":{"EncodeFormat":2,"Resolution":{"Width":1920,"Height":1080},"BitRate":2048,"FrameRate":25,"IFrameInterval":50}}]}}}""",
+                            )
+                        } else {
+                            val buf = okio.Buffer()
+                            req.body?.writeTo(buf)
+                            putBody = buf.readUtf8()
+                            response(chain, 200, "application/json", """{"Response":{"StatusCode":0,"StatusString":"Succeed"}}""")
+                        }
+                    }.build()
+
+            val device = DiscoveredDevice("C4:79:05:03:8D:20", "10.0.0.192", vendor = CameraVendor.UNIVIEW)
+            val res = HardProfileConfigurator(client).apply(device)
+
+            assertEquals(HardProfileResult.Applied("LAPI"), res)
+            assertTrue(putBody.contains(""""EncodeFormat":1"""))
+            assertTrue(putBody.contains(""""FrameRate":15"""))
         }
 
     @Test
@@ -58,14 +89,14 @@ class HardProfileConfiguratorTest {
                             } else {
                                 """<Envelope><Body><SetVideoEncoderConfigurationResponse/></Body></Envelope>"""
                             }
-                        xmlResponse(chain, 200, body)
+                        response(chain, 200, "application/xml", body)
                     }.build()
 
             val device =
                 DiscoveredDevice(
                     macAddress = "11:22:33:44:55:66",
                     ipAddress = "192.168.1.90",
-                    vendor = CameraVendor.UNIVIEW,
+                    vendor = CameraVendor.ONVIF_GENERIC,
                     onvifServiceUrl = "http://192.168.1.90/onvif/device_service",
                 )
             val res = HardProfileConfigurator(client).apply(device)
@@ -76,12 +107,12 @@ class HardProfileConfiguratorTest {
             assertTrue(lastSoap.contains(">1920<"))
         }
 
-    private fun xmlResponse(chain: okhttp3.Interceptor.Chain, code: Int, body: String): Response =
+    private fun response(chain: okhttp3.Interceptor.Chain, code: Int, mime: String, body: String): Response =
         Response.Builder()
             .request(chain.request())
             .protocol(Protocol.HTTP_1_1)
             .code(code)
             .message("OK")
-            .body(body.toResponseBody("application/xml".toMediaType()))
+            .body(body.toResponseBody(mime.toMediaType()))
             .build()
 }

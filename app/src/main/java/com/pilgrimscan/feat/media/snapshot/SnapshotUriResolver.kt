@@ -29,6 +29,8 @@ class SnapshotUriResolver {
             }
 
             CameraVendor.UNIVIEW -> {
+                candidates.add("$base/LAPI/V1.0/Channels/0/Media/Video/Streams/0/Snapshot")
+                candidates.add("$base/LAPI/V1.0/Channels/0/Media/Snapshot")
                 candidates.add("$base/LAPI/V1.0/Channels/1/Media/Snapshot")
                 candidates.add("$base/onvif/snapshot")
             }

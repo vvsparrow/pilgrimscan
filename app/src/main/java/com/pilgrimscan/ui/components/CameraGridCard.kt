@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import com.pilgrimscan.feat.auth.model.CameraAuthStatus
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
+import com.pilgrimscan.feat.media.rtsp.RtspThumbnailStore
 import com.pilgrimscan.ui.theme.PilgrimCardCanvas
 import com.pilgrimscan.ui.theme.PilgrimHeaderBorder
 
@@ -50,7 +52,24 @@ fun CameraGridCard(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f)
         }
     val shape = RoundedCornerShape(6.dp)
-    var isSnapshotLoaded by remember(snapshotUrl, credentialsRevision) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val thumbRevision by RtspThumbnailStore.revision.collectAsState()
+    val fallbackThumb =
+        remember(device.macAddress, snapshotUrl, thumbRevision) {
+            if (snapshotUrl.isNullOrBlank()) {
+                RtspThumbnailStore.thumbnailFile(context, device.macAddress)
+            } else {
+                null
+            }
+        }
+    val imageModel: Any? = snapshotUrl?.takeIf { it.isNotBlank() } ?: fallbackThumb
+    val cacheKey =
+        if (!snapshotUrl.isNullOrBlank()) {
+            "$snapshotUrl#$credentialsRevision"
+        } else {
+            "rtsp_thumb#${device.macAddress}#$thumbRevision"
+        }
+    var isSnapshotLoaded by remember(imageModel, cacheKey) { mutableStateOf(false) }
 
     Box(
         modifier =
@@ -65,13 +84,12 @@ fun CameraGridCard(
             CameraSnapshotPlaceholder(device = device, modifier = Modifier.matchParentSize())
         }
 
-        if (!snapshotUrl.isNullOrBlank()) {
-            val context = LocalContext.current
+        if (imageModel != null) {
             val imageRequest =
-                remember(snapshotUrl, credentialsRevision) {
+                remember(imageModel, cacheKey) {
                     ImageRequest.Builder(context)
-                        .data(snapshotUrl)
-                        .memoryCacheKey("$snapshotUrl#$credentialsRevision")
+                        .data(imageModel)
+                        .memoryCacheKey(cacheKey)
                         .build()
                 }
             AsyncImage(

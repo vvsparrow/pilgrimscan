@@ -45,20 +45,15 @@ class ProvisioningCoordinatorTest {
         runBlocking {
             val haptic = FakeHapticController()
             val client =
-                OkHttpClient
-                    .Builder()
+                OkHttpClient.Builder()
                     .addInterceptor { chain ->
-                        Response
-                            .Builder()
+                        Response.Builder()
                             .request(chain.request())
                             .protocol(Protocol.HTTP_1_1)
                             .code(200)
                             .message("OK")
-                            .body(
-                                "<ResponseStatus><statusCode>1</statusCode><statusString>OK</statusString></ResponseStatus>".toResponseBody(
-                                    "application/xml".toMediaType(),
-                                ),
-                            ).build()
+                            .body("<ResponseStatus><statusCode>1</statusCode><statusString>OK</statusString></ResponseStatus>".toResponseBody("application/xml".toMediaType()))
+                            .build()
                     }.build()
 
             val coordinator = ProvisioningCoordinator(client, haptic)
@@ -76,11 +71,9 @@ class ProvisioningCoordinatorTest {
         runBlocking {
             val haptic = FakeHapticController()
             val client =
-                OkHttpClient
-                    .Builder()
+                OkHttpClient.Builder()
                     .addInterceptor { chain ->
-                        Response
-                            .Builder()
+                        Response.Builder()
                             .request(chain.request())
                             .protocol(Protocol.HTTP_1_1)
                             .code(200)
@@ -104,11 +97,9 @@ class ProvisioningCoordinatorTest {
         runBlocking {
             val haptic = FakeHapticController()
             val client =
-                OkHttpClient
-                    .Builder()
+                OkHttpClient.Builder()
                     .addInterceptor { chain ->
-                        Response
-                            .Builder()
+                        Response.Builder()
                             .request(chain.request())
                             .protocol(Protocol.HTTP_1_1)
                             .code(401)
@@ -125,5 +116,43 @@ class ProvisioningCoordinatorTest {
             assertTrue(result is ProvisionResult.Failure)
             assertEquals(0, haptic.successCount)
             assertEquals(1, haptic.errorCount)
+        }
+
+    @Test
+    fun testUniviewDeletesExistingStringSessionAndChecksLapiStatusCode() =
+        runBlocking {
+            val haptic = FakeHapticController()
+            val calls = mutableListOf<String>()
+            val client =
+                OkHttpClient.Builder()
+                    .addInterceptor { chain ->
+                        val req = chain.request()
+                        calls.add("${req.method} ${req.url.encodedPath}")
+                        val body =
+                            when {
+                                req.method == "GET" ->
+                                    """{"Response":{"StatusCode":0,"Data":{"Num":1,"StreamingInfoList":[{"ID":"autosendvideoxxx707","Src":{"StreamID":0},"TransMode":13,"Dest":{"Address":"rtmp://old"}}]}}}"""
+                                req.method == "DELETE" ->
+                                    """{"Response":{"ResponseCode":0,"StatusCode":0}}"""
+                                else ->
+                                    """{"Response":{"ResponseCode":0,"StatusCode":0,"StatusString":"Succeed"}}"""
+                            }
+                        Response.Builder()
+                            .request(req)
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(200)
+                            .message("OK")
+                            .body(body.toResponseBody("application/json".toMediaType()))
+                            .build()
+                    }.build()
+
+            val coordinator = ProvisioningCoordinator(client, haptic)
+            val device = DiscoveredDevice("C4:79:05:03:8D:20", "10.0.0.192", vendor = CameraVendor.UNIVIEW)
+            val result = coordinator.provision(device, sampleTarget)
+
+            assertTrue(result is ProvisionResult.Success)
+            assertEquals("GET /LAPI/V1.0/Channels/0/Media/Video/Streams/Streamings", calls[0])
+            assertEquals("DELETE /LAPI/V1.0/Channels/0/Media/Video/Streams/0/Streamings/autosendvideoxxx707", calls[1])
+            assertEquals("POST /LAPI/V1.0/Channels/0/Media/Video/Streams/0/Streamings", calls[2])
         }
 }
