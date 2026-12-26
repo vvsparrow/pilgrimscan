@@ -1,5 +1,6 @@
 package com.pilgrimscan.feat.ui.viewmodel
 
+import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.cloud.batch.BatchOnboardingCoordinator
 import com.pilgrimscan.feat.cloud.batch.VisualSlotMappingState
 import com.pilgrimscan.feat.cloud.bridge.CloudProvisioningBridge
@@ -22,16 +23,22 @@ class CloudSessionCoordinator(
     batchCoordinator: BatchOnboardingCoordinator?,
     cloudBridge: CloudProvisioningBridge?,
     hapticController: HapticController?,
+    private val credentialVault: CredentialVault? = null,
 ) {
     private val authHandler = CloudAuthSessionHandler(tokenStorage, apiClient)
-    private val batchLauncher = CloudBatchLauncher(apiClient, batchCoordinator, cloudBridge, hapticController)
+    private val batchLauncher = CloudBatchLauncher(apiClient, batchCoordinator, cloudBridge, hapticController, credentialVault)
 
     fun hasValidToken(): Boolean = authHandler.hasValidToken()
 
     fun syncSlotDevices(uiState: MutableStateFlow<ScannerUiState>, devices: List<DiscoveredDevice>) {
+        if (devices.isEmpty()) return
         uiState.update { st ->
             val keep = st.slotMappingState.assignments.filterKeys { mac -> devices.any { it.macAddress == mac } }
-            st.copy(slotMappingState = VisualSlotMappingState(devices, st.slotMappingState.allSlots, keep))
+            val persistedNames = credentialVault?.getAllDeviceNames().orEmpty()
+            st.copy(
+                slotMappingState = VisualSlotMappingState(devices, st.slotMappingState.allSlots, keep),
+                batchCustomNames = persistedNames + st.batchCustomNames,
+            )
         }
     }
 
@@ -57,14 +64,35 @@ class CloudSessionCoordinator(
             }
             is ScannerUiIntent.UpdateClaimToken ->
                 uiState.update { it.copy(claimToken = intent.token?.trim()?.takeIf { t -> t.isNotEmpty() }) }
-            is ScannerUiIntent.UpdateBatchDeviceName ->
+            is ScannerUiIntent.UpdateBatchDeviceName -> {
+                credentialVault?.setDeviceName(intent.mac, intent.name)
                 uiState.update { it.copy(batchCustomNames = it.batchCustomNames + (intent.mac to intent.name)) }
-            is ScannerUiIntent.AssignCloudSlot ->
-                uiState.update { it.copy(slotMappingState = it.slotMappingState.assign(intent.mac, intent.slot)) }
-            is ScannerUiIntent.UnassignCloudSlot ->
-                uiState.update { it.copy(slotMappingState = it.slotMappingState.unassign(intent.mac)) }
+            }
+            is ScannerUiIntent.AssignCloudSlot -> {
+                credentialVault?.setDeviceName(intent.mac, intent.slot.name)
+                uiState.update {
+                    it.copy(
+                        slotMappingState = it.slotMappingState.assign(intent.mac, intent.slot),
+                        batchCustomNames = it.batchCustomNames + (intent.mac to intent.slot.name),
+                    )
+                }
+            }
+            is ScannerUiIntent.UnassignCloudSlot -> {
+                credentialVault?.setDeviceName(intent.mac, null)
+                uiState.update {
+                    it.copy(
+                        slotMappingState = it.slotMappingState.unassign(intent.mac),
+                        batchCustomNames = it.batchCustomNames - intent.mac,
+                    )
+                }
+            }
             is ScannerUiIntent.AutoMatchCloudSlots ->
-                uiState.update { it.copy(slotMappingState = it.slotMappingState.autoMatch()) }
+                uiState.update {
+                    val matched = it.slotMappingState.autoMatch()
+                    val matchedNames = matched.assignments.mapValues { (_, slot) -> slot.name }
+                    matchedNames.forEach { (mac, name) -> credentialVault?.setDeviceName(mac, name) }
+                    it.copy(slotMappingState = matched, batchCustomNames = matchedNames + it.batchCustomNames)
+                }
             is ScannerUiIntent.LoadPendingCloudSlots ->
                 batchLauncher.loadPendingSlots(hasValidToken(), scope, uiState, uiEffect)
             is ScannerUiIntent.StartAutoSyncBatch -> batchLauncher.startAutoSyncBatch(scope, uiState, uiEffect)

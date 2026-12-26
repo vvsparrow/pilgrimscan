@@ -72,6 +72,31 @@ object VendorCodecMutator {
             json.encodeToString(JsonObject.serializer(), updatedData)
         }.getOrNull()
 
+    fun rewriteUniviewAudioInputJson(rawJson: String): String? =
+        runCatching {
+            val root = json.parseToJsonElement(rawJson).jsonObject
+            val dataObj = root["Response"]?.jsonObject?.get("Data")?.jsonObject ?: root
+            if (!dataObj.containsKey("IsMute")) return@runCatching null
+            val map = dataObj.toMutableMap()
+            map["IsMute"] = JsonPrimitive(0)
+            map["EncodeFormat"] = JsonPrimitive(1)
+            val list = dataObj["AudioInputList"]?.jsonArray
+            if (list != null && list.isNotEmpty()) {
+                val updatedList =
+                    JsonArray(
+                        list.mapIndexed { idx, elem ->
+                            if (idx == 0) {
+                                JsonObject(elem.jsonObject.toMutableMap().apply { put("Enabled", JsonPrimitive(1)) })
+                            } else {
+                                elem
+                            }
+                        },
+                    )
+                map["AudioInputList"] = updatedList
+            }
+            json.encodeToString(JsonObject.serializer(), JsonObject(map))
+        }.getOrNull()
+
     private fun mutateUniviewEncode(
         encodeObj: JsonObject,
         spec: HardProfileSpec,

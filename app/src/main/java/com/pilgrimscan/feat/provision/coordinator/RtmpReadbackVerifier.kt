@@ -88,7 +88,8 @@ class RtmpReadbackVerifier(
 
     private fun validateUniviewJson(raw: String, target: RtmpTarget): ReadbackResult =
         runCatching {
-            val root = json.parseToJsonElement(raw).jsonObject
+            val clean = raw.replace(CONTROL_CHARS_REGEX, "")
+            val root = json.parseToJsonElement(clean).jsonObject
             val dataObj = root["Response"]?.jsonObject?.get("Data")?.jsonObject
             if (dataObj != null) {
                 val streams = dataObj["StreamingInfoList"]?.jsonArray ?: return@runCatching ReadbackResult.Mismatch("Missing StreamingInfoList")
@@ -110,4 +111,8 @@ class RtmpReadbackVerifier(
                 }
             }
         }.getOrElse { ReadbackResult.Mismatch("Invalid Uniview JSON readback") }
+
+    companion object {
+        private val CONTROL_CHARS_REGEX = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]")
+    }
 }

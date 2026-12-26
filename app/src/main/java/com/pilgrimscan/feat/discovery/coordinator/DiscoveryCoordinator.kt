@@ -80,6 +80,7 @@ class DiscoveryCoordinator(
                     httpPort = onvif.port,
                     vendor = DeviceVendorMatcher.resolveVendor(normalizedMac, onvif.hardware, onvif.scopes),
                     model = onvif.hardware ?: onvif.name ?: "ONVIF Camera",
+                    serialNumber = onvif.serialNumber,
                     onvifServiceUrl = onvif.serviceUrl,
                     discoveryMethods = setOf(DiscoveryMethod.ONVIF),
                 )

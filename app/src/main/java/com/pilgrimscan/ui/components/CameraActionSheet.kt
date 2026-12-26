@@ -1,7 +1,6 @@
 package com.pilgrimscan.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pilgrimscan.R
@@ -63,39 +63,34 @@ fun CameraActionSheet(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = formatDeviceHudTitle(device),
-                        color = PilgrimTextWhite,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "${device.ipAddress}:${device.httpPort}",
-                        color = PilgrimTextSec,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                    Text(
-                        text = formatMacAddress(device.macAddress),
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                }
-                CameraAuthBadge(
-                    authStatus = authStatus,
-                    onClick = {
-                        onDismiss()
-                        onAuthClick()
-                    },
-                )
-            }
+            Text(
+                text = formatDeviceHudTitle(device),
+                color = PilgrimTextWhite,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = "${device.ipAddress}:${device.httpPort}",
+                color = PilgrimTextSec,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+            )
+            Text(
+                text = formatMacAddress(device.macAddress),
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            CameraAuthBadge(
+                authStatus = authStatus,
+                onClick = {
+                    onDismiss()
+                    onAuthClick()
+                },
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(color = PilgrimBorder)

@@ -40,14 +40,25 @@ class HardProfileConfiguratorTest {
         }
 
     @Test
-    fun testUniviewAppliesViaLapiDetailInfos() =
+    fun testUniviewAppliesViaLapiDetailInfosAndUnmutesAudio() =
         runBlocking {
-            var putBody = ""
+            var videoPutBody = ""
+            var audioPutBody = ""
             val client =
                 OkHttpClient.Builder()
                     .addInterceptor { chain ->
                         val req = chain.request()
-                        if (req.method == "GET") {
+                        val path = req.url.encodedPath
+                        if (path.endsWith("Audio/Input")) {
+                            if (req.method == "GET") {
+                                response(chain, 200, "application/json", """{"Response":{"StatusCode":0,"Data":{"IsMute":1,"EncodeFormat":2,"AudioInputList":[{"ID":1,"Enabled":1,"Mode":1}]}}}""")
+                            } else {
+                                val buf = okio.Buffer()
+                                req.body?.writeTo(buf)
+                                audioPutBody = buf.readUtf8()
+                                response(chain, 200, "application/json", """{"Response":{"StatusCode":0,"StatusString":"Succeed"}}""")
+                            }
+                        } else if (req.method == "GET") {
                             response(
                                 chain,
                                 200,
@@ -57,7 +68,7 @@ class HardProfileConfiguratorTest {
                         } else {
                             val buf = okio.Buffer()
                             req.body?.writeTo(buf)
-                            putBody = buf.readUtf8()
+                            videoPutBody = buf.readUtf8()
                             response(chain, 200, "application/json", """{"Response":{"StatusCode":0,"StatusString":"Succeed"}}""")
                         }
                     }.build()
@@ -66,8 +77,10 @@ class HardProfileConfiguratorTest {
             val res = HardProfileConfigurator(client).apply(device)
 
             assertEquals(HardProfileResult.Applied("LAPI"), res)
-            assertTrue(putBody.contains(""""EncodeFormat":1"""))
-            assertTrue(putBody.contains(""""FrameRate":15"""))
+            assertTrue(videoPutBody.contains(""""EncodeFormat":1"""))
+            assertTrue(videoPutBody.contains(""""FrameRate":15"""))
+            assertTrue(audioPutBody.contains(""""IsMute":0"""))
+            assertTrue(audioPutBody.contains(""""EncodeFormat":1"""))
         }
 
     @Test

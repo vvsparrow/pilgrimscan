@@ -126,10 +126,24 @@ fun ScannerScreen(
             )
         }
 
+        val exportCustomNames =
+            buildMap {
+                putAll(credentialVault.getAllDeviceNames())
+                state.slotMappingState.assignments.forEach { (mac, slot) ->
+                    val name = slot.name.trim()
+                    if (name.isNotEmpty()) put(mac, name)
+                }
+                state.batchCustomNames.forEach { (mac, raw) ->
+                    val name = raw.trim()
+                    if (name.isNotEmpty()) put(mac, name)
+                }
+            }
+
         ScannerExportHost(
             visible = showExportDialog,
             devices = state.filteredDevices,
             subnetCidr = state.localSubnetCidr,
+            customNames = exportCustomNames,
             reportBuilder = reportBuilder,
             stringProvider = stringProvider,
             shareManager = shareManager,

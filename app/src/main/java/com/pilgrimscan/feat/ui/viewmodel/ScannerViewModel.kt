@@ -49,13 +49,14 @@ class ScannerViewModel(
         DeviceInspectionCoordinator(credentialVault, verificationStore, authEvaluator, credentialVerifier, snapshotEngine)
     private val credentialUpdater = ScannerCredentialUpdater(credentialVault, inspectionCoordinator)
     private val cloudCoordinator =
-        CloudSessionCoordinator(tokenStorage, apiClient, batchCoordinator, cloudBridge, hapticController)
+        CloudSessionCoordinator(tokenStorage, apiClient, batchCoordinator, cloudBridge, hapticController, credentialVault)
 
     private val _uiState =
         MutableStateFlow(
             ScannerUiState(
                 siteMasterProfile = credentialVault.getSiteMasterProfile(),
                 isCloudAuthenticated = cloudCoordinator.hasValidToken(),
+                batchCustomNames = credentialVault.getAllDeviceNames(),
             ),
         )
     val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
@@ -139,9 +140,7 @@ class ScannerViewModel(
                 onStatusUpdated = { mac, status -> _uiState.update { it.copy(authStatuses = it.authStatuses + (mac to status)) } },
                 onSnapshotUpdated = { mac, url -> _uiState.update { it.copy(snapshotUrls = it.snapshotUrls + (mac to url)) } },
             )
-        _uiState.update {
-            it.copy(siteMasterProfile = profile, isSiteMasterDialogVisible = false, credentialsRevision = it.credentialsRevision + 1)
-        }
+        _uiState.update { it.copy(siteMasterProfile = profile, isSiteMasterDialogVisible = false, credentialsRevision = it.credentialsRevision + 1) }
         viewModelScope.launch { _uiEffect.send(ScannerUiEffect.TriggerHapticFeedback(true)) }
     }
 
@@ -149,9 +148,7 @@ class ScannerViewModel(
         val subnet = networkResolver.resolveActiveSubnet()
         val host = subnet?.networkAddress?.hostAddress
         val cidr = if (subnet != null && host != null) "$host/${subnet.prefixLength}" else null
-        _uiState.update {
-            it.copy(interfaceName = subnet?.interfaceName, localSubnetCidr = cidr, siteMasterProfile = credentialVault.getSiteMasterProfile())
-        }
+        _uiState.update { it.copy(interfaceName = subnet?.interfaceName, localSubnetCidr = cidr, siteMasterProfile = credentialVault.getSiteMasterProfile()) }
     }
 
     private fun observeCoordinator() {

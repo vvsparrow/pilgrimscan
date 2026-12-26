@@ -36,6 +36,7 @@ data class ScannerUiState(
     val authStatuses: Map<String, CameraAuthStatus> = emptyMap(),
     val snapshotUrls: Map<String, String?> = emptyMap(),
     val isCloudAuthenticated: Boolean = false,
+    val lastCloudEmail: String = "",
     val cloudAuthStep: CloudAuthUiStep = CloudAuthUiStep.IDLE,
     val cloudMfaTicket: String? = null,
     val cloudMfaChannel: String? = null,

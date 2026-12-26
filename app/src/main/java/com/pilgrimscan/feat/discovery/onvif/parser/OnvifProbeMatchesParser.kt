@@ -29,31 +29,14 @@ class OnvifProbeMatchesParser {
             when (eventType) {
                 XmlPullParser.START_TAG -> {
                     when (parser.name) {
-                        "Address" -> {
-                            currentEndpoint = parser.nextText().trim()
-                        }
-
-                        "Types" -> {
+                        "Address" -> currentEndpoint = parser.nextText().trim()
+                        "Types" ->
                             currentTypes =
-                                parser
-                                    .nextText()
-                                    .trim()
-                                    .split("\\s+".toRegex())
-                                    .filter { it.isNotBlank() }
-                        }
-
-                        "Scopes" -> {
+                                parser.nextText().trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
+                        "Scopes" ->
                             currentScopes =
-                                parser
-                                    .nextText()
-                                    .trim()
-                                    .split("\\s+".toRegex())
-                                    .filter { it.isNotBlank() }
-                        }
-
-                        "XAddrs" -> {
-                            currentXAddrs = parser.nextText().trim()
-                        }
+                                parser.nextText().trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
+                        "XAddrs" -> currentXAddrs = parser.nextText().trim()
                     }
                 }
 
@@ -96,6 +79,9 @@ class OnvifProbeMatchesParser {
         val rawName = scopes.firstOrNull { it.contains("/name/", ignoreCase = true) }?.substringAfter("/name/")
         val name = rawName?.let { decodeUrlComponent(it) }?.replace('_', ' ')
 
+        val rawSerial = scopes.firstOrNull { it.contains("/serial/", ignoreCase = true) }?.substringAfter("/serial/")
+        val serialNumber = rawSerial?.let { decodeUrlComponent(it) }?.trim()?.takeIf { it.isNotBlank() }
+
         val mac = extractMac(scopes, endpoint)
 
         return OnvifDevice(
@@ -108,6 +94,7 @@ class OnvifProbeMatchesParser {
             hardware = hardware,
             name = name,
             macAddress = mac,
+            serialNumber = serialNumber,
         )
     }
 
@@ -116,24 +103,31 @@ class OnvifProbeMatchesParser {
         types: List<String>,
         scopes: List<String>,
     ): Boolean {
-        val hasOnvifUrl = serviceUrl.contains("/onvif", ignoreCase = true) ||
-            serviceUrl.contains("device_service", ignoreCase = true)
-        val hasVideoType = types.any {
-            it.contains("NetworkVideoTransmitter", ignoreCase = true) ||
-                it.contains("Network_Video_Transmitter", ignoreCase = true)
-        }
-        val hasOnvifScope = scopes.any {
-            it.contains("onvif://", ignoreCase = true) ||
-                it.contains("video_encoder", ignoreCase = true) ||
-                it.contains("Streaming", ignoreCase = true)
-        }
+        val hasOnvifUrl =
+            serviceUrl.contains("/onvif", ignoreCase = true) ||
+                serviceUrl.contains("device_service", ignoreCase = true)
+        val hasVideoType =
+            types.any {
+                it.contains("NetworkVideoTransmitter", ignoreCase = true) ||
+                    it.contains("Network_Video_Transmitter", ignoreCase = true)
+            }
+        val hasOnvifScope =
+            scopes.any {
+                it.contains("onvif://", ignoreCase = true) ||
+                    it.contains("video_encoder", ignoreCase = true) ||
+                    it.contains("Streaming", ignoreCase = true)
+            }
         return hasOnvifUrl && (hasVideoType || hasOnvifScope || types.isEmpty())
     }
 
-    private fun extractMac(scopes: List<String>, endpoint: String): String? {
-        val macScope = scopes.firstOrNull {
-            it.contains("/mac/", ignoreCase = true) || it.contains("/MAC/", ignoreCase = true)
-        }
+    private fun extractMac(
+        scopes: List<String>,
+        endpoint: String,
+    ): String? {
+        val macScope =
+            scopes.firstOrNull {
+                it.contains("/mac/", ignoreCase = true) || it.contains("/MAC/", ignoreCase = true)
+            }
         if (macScope != null) {
             val raw = macScope.substringAfterLast('/')
             if (raw.isNotBlank()) return raw

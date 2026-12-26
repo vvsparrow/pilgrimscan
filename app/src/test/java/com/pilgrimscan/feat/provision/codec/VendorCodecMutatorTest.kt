@@ -81,4 +81,19 @@ class VendorCodecMutatorTest {
         assertEquals(512, sub["BitRate"]?.jsonPrimitive?.intOrNull)
         assertEquals(720, sub["Resolution"]?.jsonObject?.get("Width")?.jsonPrimitive?.intOrNull)
     }
+
+    @Test
+    fun testRewriteUniviewAudioInputJsonUnmutesAndForcesG711a() {
+        val raw =
+            """
+            {"Response":{"StatusCode":0,"Data":{"IsMute":1,"Type":0,"EncodeFormat":2,"SampleRate":0,"InputGain":128,"AudioInputNum":1,"AudioInputList":[{"ID":1,"Enabled":0,"Mode":1}]}}}
+            """.trimIndent()
+
+        val updated = VendorCodecMutator.rewriteUniviewAudioInputJson(raw)
+        assertNotNull(updated)
+        val parsed = Json.parseToJsonElement(updated!!).jsonObject
+        assertEquals(0, parsed["IsMute"]?.jsonPrimitive?.intOrNull)
+        assertEquals(1, parsed["EncodeFormat"]?.jsonPrimitive?.intOrNull)
+        assertEquals(1, parsed["AudioInputList"]?.jsonArray?.get(0)?.jsonObject?.get("Enabled")?.jsonPrimitive?.intOrNull)
+    }
 }

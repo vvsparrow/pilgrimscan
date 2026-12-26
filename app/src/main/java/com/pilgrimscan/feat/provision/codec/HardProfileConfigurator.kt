@@ -29,7 +29,10 @@ class HardProfileConfigurator(
                 }
                 CameraVendor.UNIVIEW -> {
                     val lapi = tryUniviewLapi(device)
-                    if (lapi is HardProfileResult.Applied) return@withContext lapi
+                    if (lapi is HardProfileResult.Applied) {
+                        unmuteUniviewAudio(device)
+                        return@withContext lapi
+                    }
                     tryOnvifMedia(device) ?: lapi ?: HardProfileResult.Skipped("No media configuration endpoint")
                 }
                 else -> tryOnvifMedia(device) ?: HardProfileResult.Skipped("No media configuration endpoint")
@@ -86,6 +89,16 @@ class HardProfileConfigurator(
             }
         } catch (_: IOException) {
             null
+        }
+    }
+
+    private fun unmuteUniviewAudio(device: DiscoveredDevice) {
+        val url = "http://${device.ipAddress}:${device.httpPort}/LAPI/V1.0/Media/Audio/Input"
+        runCatching {
+            val getResp = callFactory.newCall(Request.Builder().url(url).get().build()).execute()
+            val rawJson = getResp.use { if (it.isSuccessful) it.body?.string().orEmpty() else return }
+            val updatedJson = VendorCodecMutator.rewriteUniviewAudioInputJson(rawJson) ?: return
+            callFactory.newCall(Request.Builder().url(url).put(updatedJson.toRequestBody(JSON_MEDIA)).build()).execute().close()
         }
     }
 

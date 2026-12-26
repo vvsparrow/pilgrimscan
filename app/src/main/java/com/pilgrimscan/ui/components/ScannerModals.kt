@@ -65,6 +65,7 @@ fun ScannerModals(
     if (state.cloudAuthStep != CloudAuthUiStep.IDLE) {
         CloudAuthDialog(
             step = state.cloudAuthStep,
+            initialEmail = state.lastCloudEmail,
             mfaChannel = state.cloudMfaChannel,
             errorMessage = state.cloudAuthError,
             isLoading = state.isCloudAuthLoading,

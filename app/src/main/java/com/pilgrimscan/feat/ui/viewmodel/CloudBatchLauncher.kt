@@ -1,5 +1,6 @@
 package com.pilgrimscan.feat.ui.viewmodel
 
+import com.pilgrimscan.feat.auth.vault.CredentialVault
 import com.pilgrimscan.feat.cloud.batch.BatchCameraProgress
 import com.pilgrimscan.feat.cloud.batch.BatchOnboardingCoordinator
 import com.pilgrimscan.feat.cloud.batch.BatchSummary
@@ -22,6 +23,7 @@ class CloudBatchLauncher(
     private val batchCoordinator: BatchOnboardingCoordinator?,
     private val cloudBridge: CloudProvisioningBridge?,
     private val hapticController: HapticController?,
+    private val credentialVault: CredentialVault? = null,
 ) {
     fun oneTapProvision(
         device: DiscoveredDevice,
@@ -31,9 +33,18 @@ class CloudBatchLauncher(
         uiEffect: Channel<ScannerUiEffect>,
     ) {
         val bridge = cloudBridge ?: return
-        uiState.update { it.copy(isProvisioning = true) }
+        val cleanName = customName?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanName != null) {
+            credentialVault?.setDeviceName(device.macAddress, cleanName)
+        }
+        uiState.update {
+            it.copy(
+                isProvisioning = true,
+                batchCustomNames = if (cleanName != null) it.batchCustomNames + (device.macAddress to cleanName) else it.batchCustomNames,
+            )
+        }
         scope.launch {
-            when (val res = bridge.executeOneTapHandover(device, uiState.value.claimToken, customName)) {
+            when (val res = bridge.executeOneTapHandover(device, uiState.value.claimToken, cleanName)) {
                 is ProvisionResult.Success -> {
                     uiState.update { it.copy(isProvisioning = false, selectedDeviceForProvision = null) }
                     uiEffect.send(ScannerUiEffect.ProvisionSucceeded)
@@ -63,7 +74,15 @@ class CloudBatchLauncher(
                 onSuccess = { slots ->
                     uiState.update { st ->
                         val mapping = VisualSlotMappingState(st.filteredDevices, slots, st.slotMappingState.assignments).autoMatch()
-                        st.copy(isLoadingPendingSlots = false, cloudSlotsError = null, pendingCloudSlots = slots, slotMappingState = mapping)
+                        val slotNames = mapping.assignments.mapValues { (_, slot) -> slot.name }
+                        slotNames.forEach { (mac, name) -> credentialVault?.setDeviceName(mac, name) }
+                        st.copy(
+                            isLoadingPendingSlots = false,
+                            cloudSlotsError = null,
+                            pendingCloudSlots = slots,
+                            slotMappingState = mapping,
+                            batchCustomNames = slotNames + st.batchCustomNames,
+                        )
                     }
                 },
                 onFailure = { err ->

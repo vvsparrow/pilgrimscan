@@ -6,6 +6,8 @@ import com.pilgrimscan.feat.cloud.model.BridgeSyncRequest
 import com.pilgrimscan.feat.cloud.model.BridgeSyncResponse
 import com.pilgrimscan.feat.cloud.model.CloudDevice
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
+import com.pilgrimscan.feat.provision.codec.HardProfileConfigurator
+import com.pilgrimscan.feat.provision.codec.HardProfileResult
 import com.pilgrimscan.feat.provision.coordinator.ProvisionResult
 import com.pilgrimscan.feat.provision.coordinator.ProvisioningCoordinator
 import com.pilgrimscan.feat.provision.parser.RtmpUrlParser
@@ -13,6 +15,7 @@ import com.pilgrimscan.feat.provision.parser.RtmpUrlParser
 class CloudProvisioningBridge(
     private val apiClient: PilgrimApiClient,
     private val provisioningCoordinator: ProvisioningCoordinator,
+    private val hardProfileConfigurator: HardProfileConfigurator? = null,
 ) {
     suspend fun syncBatch(
         devices: List<DiscoveredDevice>,
@@ -42,6 +45,13 @@ class CloudProvisioningBridge(
         val target =
             RtmpUrlParser.parse(cloudDevice.streamUrl)
                 ?: return ProvisionResult.Failure("Invalid RTMP URL received from cloud: ${cloudDevice.streamUrl}")
+        if (hardProfileConfigurator != null) {
+            when (val codecRes = hardProfileConfigurator.apply(device)) {
+                is HardProfileResult.Applied,
+                is HardProfileResult.Skipped -> Unit
+                is HardProfileResult.Failed -> return ProvisionResult.Failure(codecRes.errorMessage)
+            }
+        }
         return provisioningCoordinator.provision(device, target)
     }
 

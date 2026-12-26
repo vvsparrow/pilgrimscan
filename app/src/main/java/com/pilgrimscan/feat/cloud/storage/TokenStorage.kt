@@ -10,6 +10,10 @@ interface TokenStorage {
     fun saveAuthToken(token: String)
 
     fun clearAuthToken()
+
+    fun getLastEmail(): String? = null
+
+    fun saveLastEmail(email: String) = Unit
 }
 
 class EncryptedTokenStorage(
@@ -40,8 +44,15 @@ class EncryptedTokenStorage(
         sharedPreferences.edit().remove(KEY_AUTH_TOKEN).apply()
     }
 
+    override fun getLastEmail(): String? = sharedPreferences.getString(KEY_LAST_EMAIL, null)
+
+    override fun saveLastEmail(email: String) {
+        sharedPreferences.edit().putString(KEY_LAST_EMAIL, email).apply()
+    }
+
     companion object {
         private const val SECURE_PREFS_FILE = "pilgrim_secure_partner_prefs"
         private const val KEY_AUTH_TOKEN = "jwt_partner_token"
+        private const val KEY_LAST_EMAIL = "last_partner_email"
     }
 }

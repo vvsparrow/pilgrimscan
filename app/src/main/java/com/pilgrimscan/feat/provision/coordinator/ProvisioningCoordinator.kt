@@ -6,6 +6,7 @@ import com.pilgrimscan.feat.provision.formatter.ProvisionFormatterFactory
 import com.pilgrimscan.feat.provision.haptic.HapticController
 import com.pilgrimscan.feat.provision.model.RtmpTarget
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
@@ -63,6 +64,13 @@ class ProvisioningCoordinator(
                     val responseBody = resp.body?.string().orEmpty()
                     if (resp.isSuccessful) {
                         if (isVendorErrorBody(responseBody)) {
+                            if (device.vendor == CameraVendor.UNIVIEW) {
+                                delay(350L)
+                                if (confirmUniviewRtmpActive(device, target)) {
+                                    if (triggerHaptic) hapticController.vibrateSuccess()
+                                    return@withContext ProvisionResult.Success(code, responseBody)
+                                }
+                            }
                             if (triggerHaptic) hapticController.vibrateError()
                             ProvisionResult.Failure("Vendor rejected config: $responseBody", code)
                         } else {
@@ -86,7 +94,7 @@ class ProvisioningCoordinator(
         runCatching {
             callFactory.newCall(Request.Builder().url(listUrl).get().build()).execute().use { resp ->
                 if (!resp.isSuccessful) return@use
-                val body = resp.body?.string().orEmpty()
+                val body = resp.body?.string().orEmpty().replace(CONTROL_CHARS_REGEX, "")
                 val root = json.parseToJsonElement(body).jsonObject
                 val items = root["Response"]?.jsonObject?.get("Data")?.jsonObject?.get("StreamingInfoList")?.jsonArray ?: return@use
                 for (element in items) {
@@ -103,6 +111,27 @@ class ProvisioningCoordinator(
         }
     }
 
+    private fun confirmUniviewRtmpActive(
+        device: DiscoveredDevice,
+        target: RtmpTarget,
+    ): Boolean {
+        val listUrl = "http://${device.ipAddress}:${device.httpPort}/LAPI/V1.0/Channels/0/Media/Video/Streams/Streamings"
+        return runCatching {
+            callFactory.newCall(Request.Builder().url(listUrl).get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@use false
+                val body = resp.body?.string().orEmpty().replace(CONTROL_CHARS_REGEX, "")
+                val root = json.parseToJsonElement(body).jsonObject
+                val items = root["Response"]?.jsonObject?.get("Data")?.jsonObject?.get("StreamingInfoList")?.jsonArray ?: return@use false
+                items.any { elem ->
+                    val obj = elem.jsonObject
+                    val mode = obj["TransMode"]?.jsonPrimitive?.intOrNull
+                    val addr = obj["Dest"]?.jsonObject?.get("Address")?.jsonPrimitive?.content.orEmpty()
+                    mode == 13 && addr.contains(target.host) && addr.contains(target.streamKey)
+                }
+            }
+        }.getOrDefault(false)
+    }
+
     private fun isVendorErrorBody(body: String): Boolean {
         val lower = body.lowercase()
         if (lower.contains("error") || lower.contains("fail") || lower.contains("bad request") || lower.contains("unsupport")) {
@@ -112,6 +141,7 @@ class ProvisioningCoordinator(
     }
 
     companion object {
+        private val CONTROL_CHARS_REGEX = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]")
         private val LAPI_NONZERO_CODE = Regex("\"(?:StatusCode|ResponseCode)\"\\s*:\\s*[1-9]\\d*")
 
         fun supportsNativeRtmp(vendor: CameraVendor): Boolean =

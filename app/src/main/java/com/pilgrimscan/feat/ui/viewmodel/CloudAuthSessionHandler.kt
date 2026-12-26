@@ -23,7 +23,14 @@ class CloudAuthSessionHandler(
     ): Boolean {
         when (intent) {
             is ScannerUiIntent.OpenCloudAuth ->
-                uiState.update { it.copy(cloudAuthStep = CloudAuthUiStep.LOGIN, cloudAuthError = null, cloudMfaTicket = null) }
+                uiState.update {
+                    it.copy(
+                        cloudAuthStep = CloudAuthUiStep.LOGIN,
+                        cloudAuthError = null,
+                        cloudMfaTicket = null,
+                        lastCloudEmail = tokenStorage?.getLastEmail().orEmpty(),
+                    )
+                }
             is ScannerUiIntent.DismissCloudAuth ->
                 uiState.update { it.copy(cloudAuthStep = CloudAuthUiStep.IDLE, cloudAuthError = null, isCloudAuthLoading = false) }
             is ScannerUiIntent.SubmitCloudLogin -> login(intent.email, intent.password, scope, uiState)
@@ -40,9 +47,13 @@ class CloudAuthSessionHandler(
 
     private fun login(email: String, password: String, scope: CoroutineScope, uiState: MutableStateFlow<ScannerUiState>) {
         val client = apiClient ?: return
-        uiState.update { it.copy(isCloudAuthLoading = true, cloudAuthError = null) }
+        val cleanEmail = email.trim()
+        if (cleanEmail.isNotEmpty()) {
+            tokenStorage?.saveLastEmail(cleanEmail)
+        }
+        uiState.update { it.copy(isCloudAuthLoading = true, cloudAuthError = null, lastCloudEmail = cleanEmail) }
         scope.launch {
-            client.login(email, password).fold(
+            client.login(cleanEmail, password).fold(
                 onSuccess = { resp ->
                     if (!resp.accessToken.isNullOrBlank()) {
                         uiState.update {

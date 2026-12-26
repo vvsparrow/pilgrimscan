@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -41,6 +43,7 @@ import com.pilgrimscan.ui.theme.PilgrimTextWhite
 @Composable
 fun CloudAuthDialog(
     step: CloudAuthUiStep,
+    initialEmail: String = "",
     mfaChannel: String?,
     errorMessage: String?,
     isLoading: Boolean,
@@ -51,7 +54,7 @@ fun CloudAuthDialog(
 ) {
     if (step == CloudAuthUiStep.IDLE) return
 
-    var email by remember { mutableStateOf("") }
+    var email by remember(initialEmail) { mutableStateOf(initialEmail) }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
     var mfaCode by remember { mutableStateOf("") }
@@ -65,7 +68,7 @@ fun CloudAuthDialog(
             colors = CardDefaults.cardColors(containerColor = PilgrimSurface),
             border = BorderStroke(1.dp, PilgrimBorder),
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Text(
                     text = stringResource(if (step == CloudAuthUiStep.MFA) R.string.cloud_mfa_title else R.string.batch_cloud_title),
                     color = PilgrimTextWhite,

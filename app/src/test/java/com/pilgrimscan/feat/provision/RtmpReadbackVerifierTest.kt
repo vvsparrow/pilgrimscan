@@ -13,10 +13,11 @@ class RtmpReadbackVerifierTest {
     private val target = RtmpUrlParser.parse("rtmp://193.233.217.37/live/cam_01?key=secret")!!
 
     @Test
-    fun testUniviewStreamingsListReadbackMatchesTransMode13() {
+    fun testUniviewStreamingsListReadbackMatchesTransMode13WithControlBytes() {
+        val ctrl = "\u0001"
         val body =
             """
-            {"Response":{"StatusCode":0,"Data":{"Num":1,"StreamingInfoList":[{"ID":1,"Src":{"StreamID":0},"Dest":{"Address":"rtmp://193.233.217.37/live/cam_01?key=secret","Port":1935},"TransMode":13,"IsReservedAfterReboot":1,"Status":2}]}}}
+            {"Response":{"StatusCode":0,"Data":{"Num":1,"StreamingInfoList":[{"ID":"autosendvideoxxx1","Src":{"StreamID":0,"Address":"$ctrl"},"Dest":{"Address":"rtmp://193.233.217.37/live/cam_01?key=secret","Port":1935},"TransMode":13,"IsReservedAfterReboot":1,"Status":2}]}}}
             """.trimIndent()
         val result = verifier.validateBody(CameraVendor.UNIVIEW, body, target)
         assertTrue(result is ReadbackResult.Verified)

@@ -79,7 +79,7 @@
   <string name="report_th_serial">Serial Number</string>
   <string name="report_th_status">Status</string>
   <string name="report_th_rtsp">RTSP URL</string>
-  <string name="report_csv_headers">Index,Vendor,Model,IP Address,HTTP Port,MAC Address,Serial Number,Security Status,RTSP URL</string>
+  <string name="report_csv_headers">Index,Name,Vendor,Model,IP Address,HTTP Port,MAC Address,Serial Number,Security Status,RTSP URL</string>
   <string name="report_sig_engineer">Handed Over (Engineer)</string>
   <string name="report_sig_client">Accepted (Client)</string>
   <string name="report_sig_date">Signature / Date</string>

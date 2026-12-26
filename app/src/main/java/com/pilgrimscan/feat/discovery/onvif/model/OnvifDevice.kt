@@ -10,4 +10,5 @@ data class OnvifDevice(
     val hardware: String? = null,
     val name: String? = null,
     val macAddress: String? = null,
+    val serialNumber: String? = null,
 )

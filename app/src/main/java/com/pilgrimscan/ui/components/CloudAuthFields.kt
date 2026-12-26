@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -14,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -39,6 +42,7 @@ fun CloudLoginFields(
         onValueChange = onEmailChange,
         label = { Text(stringResource(R.string.cloud_email), color = PilgrimTextSec) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false, imeAction = ImeAction.Next),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),
         colors = cloudFieldColors(),
@@ -49,6 +53,7 @@ fun CloudLoginFields(
         onValueChange = onPasswordChange,
         label = { Text(stringResource(R.string.password), color = PilgrimTextSec) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
         visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
             IconButton(onClick = onTogglePasswordVisibility) {
@@ -84,6 +89,7 @@ fun CloudMfaFields(
         onValueChange = onMfaCodeChange,
         label = { Text(stringResource(R.string.cloud_mfa_code), color = PilgrimTextSec) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),
         colors = cloudFieldColors(),

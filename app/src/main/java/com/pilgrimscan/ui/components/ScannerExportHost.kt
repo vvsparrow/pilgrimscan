@@ -11,6 +11,7 @@ fun ScannerExportHost(
     visible: Boolean,
     devices: List<DiscoveredDevice>,
     subnetCidr: String?,
+    customNames: Map<String, String> = emptyMap(),
     reportBuilder: CommissioningReportBuilder,
     stringProvider: ReportStringProvider,
     shareManager: ReportShareManager,
@@ -28,6 +29,7 @@ fun ScannerExportHost(
                     subnetCidr = subnetCidr,
                     siteName = inputSiteName,
                     defaultSiteName = stringProvider.defaultSiteName,
+                    customNames = customNames,
                 )
             shareManager.sharePdf(report)
         },
@@ -39,6 +41,7 @@ fun ScannerExportHost(
                     subnetCidr = subnetCidr,
                     siteName = inputSiteName,
                     defaultSiteName = stringProvider.defaultSiteName,
+                    customNames = customNames,
                 )
             shareManager.shareCsv(report)
         },

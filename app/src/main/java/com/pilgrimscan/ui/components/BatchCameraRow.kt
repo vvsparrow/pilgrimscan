@@ -34,6 +34,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.pilgrimscan.R
 import com.pilgrimscan.feat.cloud.batch.BatchCameraProgress
+import com.pilgrimscan.feat.cloud.batch.BatchCameraStep
 import com.pilgrimscan.feat.cloud.model.CloudDevice
 import com.pilgrimscan.feat.discovery.model.DiscoveredDevice
 import com.pilgrimscan.feat.ui.model.BatchOnboardingTab
@@ -106,7 +107,11 @@ fun BatchCameraRow(
                 if (progress != null) {
                     val pres = progress.step.toPresentation()
                     Text(stringResource(pres.labelRes), color = pres.color, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                    if (!progress.errorMessage.isNullOrBlank() && progress.step.isFailure) {
+                    val showDetail =
+                        progress.step == BatchCameraStep.FAILED_NETWORK ||
+                            progress.step == BatchCameraStep.FAILED_CODEC_PROFILE ||
+                            progress.step == BatchCameraStep.FAILED_CLOUD_SYNC
+                    if (showDetail && !progress.errorMessage.isNullOrBlank()) {
                         Text(progress.errorMessage, color = PilgrimStatusAlert, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

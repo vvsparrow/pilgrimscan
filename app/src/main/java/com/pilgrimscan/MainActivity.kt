@@ -65,18 +65,20 @@ class MainActivity : ComponentActivity() {
     private val credentialVerifier by lazy { NetworkCredentialVerifier(okHttpClient) }
     private val imageLoader by lazy { CoilImageLoaderFactory.create(applicationContext, okHttpClient) }
     private val hapticController by lazy { AndroidHapticController(applicationContext) }
+    private val hardProfileConfigurator by lazy { HardProfileConfigurator(okHttpClient) }
     private val provisioningCoordinator by lazy { ProvisioningCoordinator(okHttpClient, hapticController) }
     private val tokenStorage by lazy { EncryptedTokenStorage(applicationContext) }
     private val apiClient by lazy { PilgrimApiClient(cloudOkHttpClient, tokenStorage) }
-    private val cloudBridge by lazy { CloudProvisioningBridge(apiClient, provisioningCoordinator) }
+    private val cloudBridge by lazy { CloudProvisioningBridge(apiClient, provisioningCoordinator, hardProfileConfigurator) }
     private val batchRunner by lazy {
         BatchDeviceRunner(
             apiClient = apiClient,
             credentialVault = credentialVault,
             credentialVerifier = credentialVerifier,
-            hardProfileConfigurator = HardProfileConfigurator(okHttpClient),
+            hardProfileConfigurator = hardProfileConfigurator,
             provisioningCoordinator = provisioningCoordinator,
             readbackVerifier = RtmpReadbackVerifier(okHttpClient),
+            heartbeatAttempts = 10,
         )
     }
     private val batchCoordinator by lazy { BatchOnboardingCoordinator(cloudBridge, batchRunner) }

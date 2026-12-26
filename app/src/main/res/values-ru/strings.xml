@@ -79,7 +79,7 @@
   <string name="report_th_serial">Серийный номер</string>
   <string name="report_th_status">Статус доступа</string>
   <string name="report_th_rtsp">RTSP URL</string>
-  <string name="report_csv_headers">№,Производитель,Модель,IP-адрес,HTTP-порт,MAC-адрес,Серийный номер,Статус доступа,RTSP URL</string>
+  <string name="report_csv_headers">№,Имя,Производитель,Модель,IP-адрес,HTTP-порт,MAC-адрес,Серийный номер,Статус доступа,RTSP URL</string>
   <string name="report_sig_engineer">Сдал (Инженер)</string>
   <string name="report_sig_client">Принял (Заказчик)</string>
   <string name="report_sig_date">Подпись / Дата</string>
